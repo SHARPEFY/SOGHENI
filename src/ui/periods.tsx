@@ -16,6 +16,7 @@ import { WeekBalance, useCapacity } from './balance'
 import { balance } from '../lib/capacity'
 import { RamadanDayCard } from './ramadan'
 import { GoalsTodayCard } from './goalmeans'
+import { RoutinesToday } from './routines'
 import { timesForProfile, type PrayerTimes } from '../lib/prayer'
 import { WINDOWS, windowOf, windowStart } from '../lib/anchors'
 import type { Occurrence } from '../lib/agenda'
@@ -212,6 +213,7 @@ export function DayView() {
       <QuranTodayCard date={d} />
     </div> : <div className="grid2">
       <DayHero d={d} occ={occ} onAdd={() => setAdd(true)} />
+      <RoutinesToday date={d} />
       {resume && <Card icon="🌱" title={t('return_thread')}><p className="small">{t('return_hint')}</p><ul className="occs"><OccRow o={resume} day={d} /></ul></Card>}
       {d === today && <ChallengeDone />}
       {enabledDomains(profile).includes('worship') && <RamadanDayCard date={d} />}

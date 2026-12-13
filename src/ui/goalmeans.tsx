@@ -13,6 +13,7 @@ export function GoalMeans({ p, linked, onAdd }: { p: Row; linked: React.ReactNod
   const { t, store, go } = useApp()
   const people = useRows('people')
   const plans = useRows('quran_plans', r => r.dream_id === p.id, [p.id])
+  const routines = useRows('items', r => r.rec === 'rtn' && r.goal_id === p.id && !r.deleted_at, [p.id])
   const m: GoalMeansData = p.means || {}
   const save = (patch: Partial<GoalMeansData>) => store.save('paths', { id: p.id, means: { ...m, ...patch } })
   const [res, setRes] = useState({ title: '', url: '' })
@@ -30,6 +31,7 @@ export function GoalMeans({ p, linked, onAdd }: { p: Row; linked: React.ReactNod
 
     <div className="gm-sec"><div className="row between"><b>🛠️ {t('gm_leads')}</b><Btn kind="ghost" onClick={onAdd}>＋ {t('gm_add_mean')}</Btn></div>
       {linked || <p className="muted small">{t('gm_leads_empty')}</p>}
+      {routines.map(r => <button key={r.id} className="link small" onClick={() => go({ domain: 'health', sub: 'routine', id: undefined })}>{r.icon || '🌿'} {r.title} ›</button>)}
       {plans.map(pl => <div key={pl.id} className="small"><button className="link" onClick={() => go({ domain: 'worship', sub: 'quran', id: 'plan:' + pl.id })}>📗 <b>{pl.title}</b> ›</button><MeansSummary plan={pl} /></div>)}
     </div>
 

@@ -9,6 +9,7 @@ import { occurrencesOn } from '../lib/agenda'
 import { Btn, Card, Empty, Field, Modal, fmtDate, keyId, useApp, useRows } from './core'
 import { ItemForm, OccRow } from './items'
 import { Attachments } from './attachments'
+import { RoutinesScreen } from './routines'
 
 export function HealthQuick({ date }: { date: string }) {
   const { t, store, go, profile } = useApp()
@@ -57,12 +58,15 @@ function Routine() {
   const items = useRows('items', i => i.domain === 'health' && !!i.recurrence)
   const events = useRows('item_events')
   const occ = occurrencesOn(nav.date, items, events, today)
-  return <div className="grid2">
+  return <div>
+    <RoutinesScreen domain="health" />
+    <div className="grid2">
     <HealthQuick date={nav.date} />
-    <Card title={t('daily_routine')} icon="🧴">{occ.length ? <ul className="occs">{occ.map(o => <OccRow key={o.item.id} o={o} day={nav.date} />)}</ul> : <Empty>{t('add_from_templates')}</Empty>}</Card>
-    <Card title={t('templates')} icon="✨">
+    {occ.length > 0 && <Card title={t('rt_daily_habits')} icon="🧴"><ul className="occs">{occ.map(o => <OccRow key={o.item.id} o={o} day={nav.date} />)}</ul></Card>}
+    <Card title={t('rt_quick_habits')} icon="✨">
       <div className="chips">{HEALTH_TEMPLATES.filter(h => !items.some(i => i.title === h.title || i.title === h.titleFr)).map(h => <button key={h.title} className="chip" onClick={() => store.save('items', { kind: 'routine', domain: 'health', icon: h.icon, title: lang === 'fr' ? h.titleFr : h.title, recurrence: { freq: 'daily' }, original_date: nav.date, current_date_: nav.date })}>{h.icon} {lang === 'fr' ? h.titleFr : h.title} ＋</button>)}</div>
     </Card>
+    </div>
   </div>
 }
 
