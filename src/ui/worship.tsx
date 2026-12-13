@@ -49,31 +49,48 @@ export function usePrayerTimes(date: string) {
   return computeTimes(date, loc.lat, loc.lng, tzOffset(loc.tz, date), m, profile.asr_factor || 1)
 }
 
+const CYCLE: (string | null)[] = [null, 'done', 'late', 'missed']
+const ST_MARK: Record<string, string> = { done: '✓', late: '⏰', missed: '✖', excused: '🌙' }
+/** Day page: the five prayers with their times, the next prayer and the sunan — each taps through done / late / missed. */
 export function PrayerStrip({ date }: { date: string }) {
-  const { t, store, go, profile } = useApp()
+  const { t, store, go, profile, today } = useApp()
   const logs = useRows('prayer_logs', r => r.log_date === date)
   const excused = useExcused(date)
   const times = usePrayerTimes(date)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { const i = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(i) }, [])
   const status = (k: string) => logs.find(l => l.prayer_key === k)?.status
-  const toggle = (k: string) => {
-    const cur = status(k)
-    const next = cur === 'done' ? null : 'done'
+  const cycle = (k: string) => {
+    const next = CYCLE[(CYCLE.indexOf(status(k) || null) + 1) % CYCLE.length]
     const id = keyId('prayer', date, k)
-    if (next) store.save('prayer_logs', { id, log_date: date, prayer_key: k, status: 'done', deleted_at: null })
+    if (next) store.save('prayer_logs', { id, log_date: date, prayer_key: k, status: next, deleted_at: null })
     else store.remove('prayer_logs', id)
   }
-  return <Card title={t('prayers')} icon="🕌" action={<div className="row"><Btn kind="ghost" onClick={() => go({ domain: 'worship', sub: 'qibla' })} aria-label={t('w_qibla')}>🧭</Btn><Btn kind="ghost" onClick={() => go({ domain: 'worship', sub: 'misbaha' })} aria-label={t('w_misbaha')}>📿</Btn><Btn kind="ghost" onClick={() => go({ domain: 'worship', sub: 'prayers' })}>›</Btn></div>}>
+  const sunanCfg: typeof DEFAULT_SUNAN = profile.sunan || DEFAULT_SUNAN
+  const enabled: string[] = profile.sunan_enabled || DEFAULT_SUNAN.map(x => x.key)
+  const sunan = sunanCfg.filter(x => enabled.includes(x.key))
+  // next prayer and time left (today only)
+  let next: { k: string; at: string; mins: number } | null = null
+  if (times && date === today) {
+    const d = new Date(now), cur = d.getHours() * 60 + d.getMinutes()
+    for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) { const v = String((times as any)[k] || ''); const [h, mi] = v.split(':').map(Number); if (isNaN(h)) continue; const at = h * 60 + mi; if (at > cur) { next = { k, at: v, mins: at - cur }; break } }
+  }
+  return <Card title={t('prayers')} icon="🕌" action={<div className="row"><Btn kind="ghost" onClick={() => go({ domain: 'worship', sub: 'qibla' })} aria-label={t('w_qibla')}>🧭</Btn><Btn kind="ghost" onClick={() => go({ domain: 'worship', sub: 'prayers' })}>›</Btn></div>}>
+    {next && <p className="next-prayer">🕰️ {t('next_prayer')}: <b>{t('pr_' + next.k)}</b> {next.at} · <span>{t('in_time', { h: Math.floor(next.mins / 60), m: next.mins % 60 })}</span></p>}
     {excused && <p className="info-box">🌙 {t('excuse_active')}</p>}
     <div className="prayers">
       {FARD.map(p => {
         const st = excused ? 'excused' : status(p.key)
-        return <button key={p.key} disabled={excused} className={`prayer ${st || ''}`} onClick={() => toggle(p.key)}>
-          <b>{t('pr_' + p.key)}</b><small>{p.rakaat} {t('rakaat')}</small>{times && <small className="muted">{times[p.key as keyof typeof times]}</small>}
-          <span className="pst">{st === 'done' ? '✓' : st === 'excused' ? '🌙' : ''}</span>
+        return <button key={p.key} disabled={excused} className={`prayer ${st || ''} ${next?.k === p.key ? 'is-next' : ''}`} onClick={() => cycle(p.key)}>
+          <b>{t('pr_' + p.key)}</b>{times ? <span className="pt">{times[p.key as keyof typeof times]}</span> : <small>{p.rakaat} {t('rakaat')}</small>}
+          <span className="pst">{st ? ST_MARK[st] : ''}</span>
         </button>
       })}
     </div>
-    {!profile.prayer_location && <p className="muted small link" onClick={() => go({ domain: 'worship', sub: 'settings' })}>{t('set_prayer_location')}</p>}
+    {sunan.length > 0 && !excused && <div className="sunan-row"><small className="muted">✨ {t('sunan')}</small>
+      {sunan.map(x => { const st = status(x.key); return <button key={x.key} className={`chip sn ${st || ''}`} onClick={() => cycle(x.key)}>{st ? ST_MARK[st] + ' ' : ''}{t('sn_' + x.key)}</button> })}</div>}
+    <p className="muted small">{t('tap_cycle_hint')}</p>
+    {!profile.prayer_location && <Btn kind="ghost" onClick={() => go({ domain: 'worship', sub: 'settings' })}>📍 {t('set_prayer_location')}</Btn>}
   </Card>
 }
 
@@ -144,8 +161,8 @@ function PrayersTab() {
     </Card>
     <Card title={t('sunan')} icon="✨">
       {[...sunanCfg.filter(s => enabled.includes(s.key)), ...(fastingInfo(date, Number(profile.hijri_offset || 0)).some(r => r.key === 'ramadan') ? [{ key: 'tarawih', prayer: 'isha', when: 'after', rakaat: profile.tarawih_rakaat || 8 }] : [])].map(s => <div key={s.key} className="prayer-row">
-        <div><b>{t('sn_' + s.key)}</b> <small>{s.rakaat} {t('rakaat')}</small></div>
-        <button className={`sbtn s-done ${st(s.key) === 'done' ? 'on' : ''}`} onClick={() => set(s.key, st(s.key) === 'done' ? null : 'done')}>✓</button>
+        <div><b>{t('sn_' + s.key)}</b> <small>{s.rakaat} {t('rakaat')}{(s as any).prayer ? ' · ' + t((s as any).when === 'before' ? 'sn_before' : 'sn_after', { p: t('pr_' + (s as any).prayer) }) : ''}</small></div>
+        <div className="row">{(['done', 'late', 'missed'] as const).map(x => <button key={x} className={`sbtn s-${x} ${st(s.key) === x ? 'on' : ''}`} onClick={() => set(s.key, st(s.key) === x ? null : x)}>{t('ps_' + x)}</button>)}</div>
       </div>)}
       <details className="mt"><summary>{t('customize_sunan')}</summary>
         {sunanCfg.map(s => <div key={s.key} className="row">
@@ -245,13 +262,14 @@ function FastLogger({ date }: { date: string }) {
     <div className="row wrap">{FAST_STATUSES.map(st => <button key={st} className={`sbtn s-${st} ${row?.status === st && !row?.deleted_at ? 'on' : ''}`} onClick={() => set(row?.status === st && !row?.deleted_at ? null : st)}>{t('fs_' + st)}</button>)}</div>
   </div>
 }
-export function FastingTodayCard({ date }: { date: string }) {
+export function FastingTodayCard({ date, quiet = false }: { date: string; quiet?: boolean }) {
   const { t, go, profile, today } = useApp()
   const off = Number(profile.hijri_offset || 0)
   const reasons = fastingInfo(date, off)
   const { row } = useFastLog(date)
   const times = usePrayerTimes(date)
   const planned = useRows('items', r => r.id === keyId('fast-intention',date), [date])[0]
+  if (!reasons.length && !row && !planned && quiet) return null
   if (!reasons.length && !row && !planned) return <Card icon="🌙" title={t('fasting')}><Btn onClick={() => go({domain:'worship',sub:'fasting'})}>{t('fast_plan_action')}</Btn></Card>
   const ramadan = reasons.some(r => r.key === 'ramadan')
   return <Card title={t('fasting_today')} icon="🌙" action={<Btn kind="ghost" onClick={() => go({ domain: 'worship', sub: 'fasting' })}>›</Btn>}>

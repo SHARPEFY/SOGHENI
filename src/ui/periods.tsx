@@ -5,7 +5,8 @@ import { AutoText, Btn, Card, Empty, Ring, fmtDate, keyId, useApp, useRows } fro
 import { ItemForm, OccRow, challengeProgress } from './items'
 import { FastingTodayCard, HijriBadge, PrayerStrip, QuranTodayCard } from './worship'
 import { fastingInfo, toHijri, hijriLabel } from '../lib/hijri'
-import { GratitudeQuick, MoodQuick, WhisperCard } from './hamasat'
+import { GratitudeQuick, MoodQuick, WhisperCard, WhisperLine } from './hamasat'
+import { FEELINGS as FEELINGS_LIST } from '../content/library'
 import { HealthQuick } from './health'
 import { MealsDay, MealsWeek } from './home'
 import { DuesList } from './budget'
@@ -167,8 +168,13 @@ export function DayView() {
   const [full, setFull] = useState(false)
   const resume = d === today ? occ.find(o => o.item.kind === 'task' && (o.carried || o.item.postpone_count > 0) && ['open','help'].includes(o.status)) : undefined
   const pt = timesForProfile(profile, d)
+  // one card per thing: priorities + timeline + tasks are one «يومي» card; mood + gratitude + whisper are one «قلبي اليوم»
+  const MERGE: Record<string, string> = { priorities: 'plan', timeline: 'plan', tasks: 'plan', mood: 'heart', gratitude: 'heart', whisper: 'heart' }
+  const order = [...new Set(dayCardOrder(profile).map(k => MERGE[k] || k))]
   const dayCard = (k: string) => {
     switch (k) {
+      case 'plan': return <DayPlan occ={occ} timed={timed} untimed={untimed} clash={clash} pt={pt} d={d} onAdd={() => setAdd(true)} />
+      case 'heart': return <HeartToday date={d} />
       case 'priorities': return <TopThree occ={untimed} day={d} />
       case 'timeline': return <Card title={t('timeline')} icon="🕰️" action={<Btn kind="ghost" onClick={() => setAdd(true)}>＋</Btn>}>
         {clash.length > 0 && <p className="warn-box">⚠ {t('conflict_times')}: {clash.map(([a, b]) => `${a.item.title} / ${b.item.title}`).join('، ')}</p>}
@@ -180,7 +186,7 @@ export function DayView() {
         {untimed.length ? <ul className="occs">{untimed.map(o => <OccRow key={o.item.id + o.occurrenceDate} o={o} day={d} />)}</ul> : <Empty>{t('add_first_task')}</Empty>}
       </Card>
       case 'prayers': return <PrayerStrip date={d} />
-      case 'fasting': return <FastingTodayCard date={d} />
+      case 'fasting': return <FastingTodayCard date={d} quiet />
       case 'quran': return <QuranTodayCard date={d} />
       case 'meals': return <MealsDay date={d} />
       case 'health': return <HealthQuick date={d} />
@@ -205,11 +211,11 @@ export function DayView() {
       <TopThree occ={untimed} day={d} limit={1} />
       <QuranTodayCard date={d} />
     </div> : <div className="grid2">
-      {resume && <Card icon="🌱" title={t('return_thread')}><p>{t('return_hint')}</p><ul className="occs"><OccRow o={resume} day={d} /></ul></Card>}
+      <DayHero d={d} occ={occ} onAdd={() => setAdd(true)} />
+      {resume && <Card icon="🌱" title={t('return_thread')}><p className="small">{t('return_hint')}</p><ul className="occs"><OccRow o={resume} day={d} /></ul></Card>}
       {d === today && <ChallengeDone />}
-      <GoalsTodayCard date={d} />
       {enabledDomains(profile).includes('worship') && <RamadanDayCard date={d} />}
-      {dayCardOrder(profile).map(k => <Fragment key={k}>{dayCard(k)}</Fragment>)}
+      {order.map((k, i) => <Fragment key={k}>{dayCard(k)}{i === Math.min(1, order.length - 1) && <GoalsTodayCard date={d} />}</Fragment>)}
     </div>}
     <p className="center"><button className="link small" onClick={() => setLayout(true)}>✏️ {t('day_layout')}</button> · <button className="link small" onClick={() => go({ view: 'life', domain: undefined })}>🌿 {t('nav_life')}</button></p>
     {layout && <DayLayoutEditor onClose={() => setLayout(false)} />}
@@ -265,3 +271,65 @@ function ChallengeDone() {
     <div className="row wrap"><Btn kind="primary" onClick={() => { store.save('items', { id: i.id, challenge_resolved: 'habit', challenge_done_on: today }); toast('🌱 ' + t('chd_habit_toast')) }}>🔁 {t('chd_yes')}</Btn>
       <Btn onClick={() => { store.save('items', { id: i.id, challenge_resolved: 'ended', challenge_done_on: today, recurrence: { ...i.recurrence, until: today } }); toast('🏆 ' + t('chd_end_toast')) }}>🏁 {t('chd_no')}</Btn></div></div>)}</Card>
 }
+
+/** Top of the day: greeting, both dates, how far the day has gone, quick actions. */
+function DayHero({ d, occ, onAdd }: { d: string; occ: Occurrence[]; onAdd: () => void }) {
+  const { t, today, profile, go } = useApp()
+  const prayers = useRows('prayer_logs', r => r.log_date === d && ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].includes(r.prayer_key) && ['done', 'late'].includes(r.status))
+  const done = occ.filter(o => o.status === 'done').length + prayers.length
+  const total = occ.length + 5
+  const pct = Math.round((done / Math.max(1, total)) * 100)
+  const h = new Date().getHours()
+  const greet = d !== today ? null : h < 12 ? 'gr_morning' : h < 18 ? 'gr_afternoon' : 'gr_evening'
+  return <div className="day-hero">
+    <div className="dh-ring" style={{ ['--p' as any]: pct + '%' }}><b>{pct}%</b><small>{t('dh_done', { a: done, b: total })}</small></div>
+    <div className="dh-text">
+      {greet && <p className="dh-greet">{t(greet)}{profile.display_name ? '، ' + profile.display_name : ''} 🤍</p>}
+      <p className="small muted">{t(pct >= 80 ? 'dh_msg_great' : pct >= 40 ? 'dh_msg_mid' : d === today && h < 12 ? 'dh_msg_start' : 'dh_msg_gentle')}</p>
+      <div className="dh-actions">
+        <button onClick={onAdd}>＋ {t('dh_task')}</button>
+        <button onClick={() => go({ domain: 'hamasat', sub: 'journal' })}>✍️ {t('dh_diary')}</button>
+        <button onClick={() => go({ domain: 'worship', sub: 'quran' })}>📗 {t('dh_quran')}</button>
+      </div>
+    </div>
+  </div>
+}
+
+/** «يومي»: what matters most (pinned/ranked), the day by prayer time, and what can be done any time — one card, one ＋. */
+function DayPlan({ occ, timed, untimed, clash, pt, d, onAdd }: { occ: Occurrence[]; timed: Occurrence[]; untimed: Occurrence[]; clash: [Occurrence, Occurrence][]; pt: PrayerTimes | null; d: string; onAdd: () => void }) {
+  const { t, store, profile, setProfile } = useApp()
+  const top = rankOcc(untimed, d).slice(0, 3)
+  const rest = untimed.filter(o => !top.includes(o))
+  const [showDone, setShowDone] = useState(false)
+  const open = (l: Occurrence[]) => showDone ? l : l.filter(o => o.status !== 'done')
+  const hiddenDone = occ.filter(o => o.status === 'done').length
+  return <Card title={t('dp_title')} icon="🗓️" action={<Btn kind="primary" onClick={onAdd}>＋</Btn>} className="day-plan">
+    {clash.length > 0 && <p className="warn-box">⚠ {t('conflict_times')}: {clash.map(([a, b]) => `${a.item.title} / ${b.item.title}`).join('، ')}</p>}
+    {!occ.length && <Empty>{t('dp_empty')}</Empty>}
+    {top.length > 0 && <section><h5 className="dp-h">⭐ {t('top_three')}</h5><ul className="occs">{open(top).map(o => <div key={o.item.id + o.occurrenceDate} className="top-row"><OccRow o={o} day={d} />
+      <button className={`link pin ${o.item.pin_date === d ? 'on' : ''}`} title={t('pin')} onClick={() => store.save('items', { id: o.item.id, pin_date: o.item.pin_date === d ? null : d })}>📌</button></div>)}</ul></section>}
+    {timed.length > 0 && <section><h5 className="dp-h">🕰️ {t('timeline')}</h5>
+      {pt && profile.timeline_mode !== 'clock' ? <PrayerTimeline occs={open(timed)} times={pt} day={d} /> : <ul className="occs timeline">{open(timed).map(o => <OccRow key={o.item.id + o.occurrenceDate} o={o} day={d} />)}</ul>}
+      {pt && <button className="link small" onClick={() => setProfile({ timeline_mode: profile.timeline_mode === 'clock' ? 'prayer' : 'clock' })}>{profile.timeline_mode === 'clock' ? '🕌 ' + t('view_by_prayer') : '🕰️ ' + t('view_by_clock')}</button>}</section>}
+    {rest.length > 0 && <section><h5 className="dp-h">✅ {t('dp_anytime')}</h5><ul className="occs">{open(rest).map(o => <OccRow key={o.item.id + o.occurrenceDate} o={o} day={d} />)}</ul></section>}
+    {hiddenDone > 0 && <button className="link small" onClick={() => setShowDone(!showDone)}>{showDone ? t('dp_hide_done') : t('dp_show_done', { n: hiddenDone })}</button>}
+  </Card>
+}
+
+/** «قلبي اليوم»: feeling + energy in one row, gratitude in one line, and the whisper of the day. */
+function HeartToday({ date }: { date: string }) {
+  const { t, store, go } = useApp()
+  const id = keyId('mood', date)
+  const mood = useRows('moods', r => r.id === id)[0]
+  const feelings: string[] = mood?.feelings || []
+  const save = (patch: Record<string, any>) => store.save('moods', { log_date: date, feelings, ...(mood || {}), ...patch, id })
+  const gid = keyId('gratitude', date)
+  const g = useRows('journal_entries', r => r.id === gid)[0]
+  return <Card title={t('ht_title')} icon="💗" action={<Btn kind="ghost" onClick={() => go({ domain: 'hamasat', sub: 'mood' })}>›</Btn>} className="heart-today">
+    <div className="ht-feel">{FEEL_MAIN.map(k => { const f = FEELINGS_LIST.find(x => x.k === k)!; return <button key={k} className={feelings.includes(k) ? 'on' : ''} onClick={() => save({ feelings: feelings.includes(k) ? feelings.filter(x => x !== k) : [...feelings, k] })} title={t('f_' + k)}><span>{f.e}</span><small>{t('f_' + k)}</small></button> })}</div>
+    <div className="ht-energy"><small className="muted">{t('energy')}</small>{[1, 2, 3, 4, 5].map(n => <button key={n} className={mood?.energy >= n ? 'on' : ''} onClick={() => save({ energy: n })}>⚡</button>)}</div>
+    <div className="ht-grat"><span>🤍</span><AutoText rows={1} value={g?.body || ''} placeholder={t('gratitude_placeholder')} onSave={v => store.save('journal_entries', { id: gid, kind: 'gratitude', body: v, entry_at: date + 'T12:00:00Z', day: date })} /></div>
+    <WhisperLine date={date} />
+  </Card>
+}
+const FEEL_MAIN = ['calm', 'happy', 'grateful', 'loved', 'tired', 'anxious', 'sad', 'motivated']

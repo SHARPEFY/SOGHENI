@@ -41,6 +41,13 @@ export function whisperData(store: any, profile: any, t: (k: string) => string):
   }
 }
 
+/** The whisper of the day in one line (inside «قلبي اليوم»). */
+export function WhisperLine({ date }: { date: string }) {
+  const { lang, store, profile, t } = useApp()
+  useRows('moods')
+  const w = morningWhisper(whisperData(store, profile, t), date, lang, whisperOfDay(date, lang).text)
+  return <p className="ht-whisper">🕊️ «{w.text}»</p>
+}
 export function WhisperCard({ date }: { date: string }) {
   const { t, lang, store, profile, setProfile, today } = useApp()
   useRows('moods'); useRows('item_events'); useRows('journal_entries')        // re-compose when these change
