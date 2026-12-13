@@ -1,7 +1,9 @@
 import { ItemForm } from './items'
 import { MemoScreen, memoId } from './quran2'
-import { GoalCard, LAYERS, LayerSteps, MeansFields, PlanLog, SurahBoard, TodaySteps, rebasePlan, seqKey, useQuranGoals, type Means } from './qplan'
+import { GoalCard, LAYERS, LayerSteps, MeansFields, PlanLog, SurahBoard, rebasePlan, seqKey, useQuranGoals, type Means } from './qplan'
 import { TajweedTab } from './tajweed'
+import { PlanTracker } from './tracker'
+import { portion } from '../lib/tracker'
 import { JUZ_NAMES, pagesOf } from '../lib/hifzmap'
 import { FAITH_HABITS, HabitStarters } from './quickadd'
 import { PauseCard } from './pauses'
@@ -22,7 +24,7 @@ import {
   type Mushaf, type PlanConfig, type Riwaya, type Track, type Unit,
 } from '../lib/quran'
 import type { Row } from '../lib/tables'
-import { gradePage, hifzDay, memorizedPages } from '../lib/hifz'
+import { gradePage, hifzDay, memorizedPages, rebuildReview } from '../lib/hifz'
 import { AutoText, Btn, Card, Chips, Empty, Field, Modal, fmtDate, keyId, useApp, useRows } from './core'
 
 export const arNum = (n: number) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[+d])
@@ -529,21 +531,28 @@ export function QuranTodayCard({ date, weekDays }: { date: string; weekDays?: st
     {plans.length ? plans.map(p => <MiniPlan key={p.id} plan={p} date={date} week={weekDays} />) : <Empty>{t('add_quran_plan_hint')}</Empty>}
   </Card>
 }
+function ProgressLine({ s }: { s: any }) {
+  const { t } = useApp()
+  const pct = Math.round((s.tv.pointer / Math.max(1, s.seq.length)) * 100)
+  return <div className="tk-progress"><div className="bar"><i style={{ width: pct + '%' }} /></div>
+    <small className="muted">{t('tk_progress', { a: s.tv.pointer, b: s.seq.length, p: pct })}{s.estimate ? ' · ' + t('expected_finish') + ': ' + s.estimate : ''}</small></div>
+}
 function MiniPlan({ plan, date, week }: { plan: Row; date: string; week?: string[] }) {
-  const { t, go } = useApp()
+  const { t, go, lang } = useApp()
   const s = usePlanState(plan, date)
   if (!s) return <p className="muted">…</p>
   if (week) {
     return <div className="mini-plan" onClick={() => go({ domain: 'worship', sub: 'quran', id: 'plan:' + plan.id })}>
       <b>{plan.title}</b> <small className="muted">({t('tr_' + plan.track)})</small>
-      <ul className="simple small">{week.map(d => { const tv = todayView(s.m, s.seq, s.cfg, s.progress, d); return tv.isPracticeDay ? <li key={d}>{fmtDate(d, useApp().lang, { weekday: 'short' })}: {rangeText(t, s.m, s.seq, tv.requiredFrom, tv.requiredTo)}</li> : null })}</ul>
+      <ul className="simple small">{week.map(d => { const tv = todayView(s.m, s.seq, s.cfg, s.progress, d); return tv.isPracticeDay ? <li key={d}>{fmtDate(d, lang, { weekday: 'short' })}: {rangeText(t, s.m, s.seq, tv.requiredFrom, tv.requiredTo)}</li> : null })}</ul>
     </div>
   }
-  return <div className="mini-plan" onClick={() => go({ domain: 'worship', sub: 'quran', id: 'plan:' + plan.id })}>
-    <b>{plan.title}</b> <small className="muted">· {t('tr_' + plan.track)} · {t('riwaya_' + plan.riwaya)}</small>
-    <PlanNumbers s={s} />
-    <TodaySteps plan={plan} s={s} date={date} />
-    {s.tv.remaining > 0 && <Btn kind="primary">{t('continue')}</Btn>}
+  const pct = Math.round((s.tv.pointer / Math.max(1, s.seq.length)) * 100)
+  return <div className="mini-plan">
+    <button className="mp-head" onClick={() => go({ domain: 'worship', sub: 'quran', id: 'plan:' + plan.id })}>
+      <b>{plan.title}</b><small className="muted">{t('tr_' + plan.track)} · {pct}% ›</small></button>
+    <div className="bar thin"><i style={{ width: pct + '%' }} /></div>
+    <PlanTracker plan={plan} s={s} date={date} compact />
   </div>
 }
 
@@ -702,11 +711,11 @@ export function PlanScreen({ planId }: { planId: string }) {
       <Btn kind="ghost" onClick={() => setSettings(true)}>✎ {t('edit')}</Btn>
     </div>
     <h2>{plan.title} <small className="tag">{t('riwaya_' + plan.riwaya)}</small>{plan.status === 'done' && <small className="tag">🏆</small>}</h2>
-    {s && plan.track === 'wird' && <Card icon="📗" title={t('required_today')}><b>{s.tv.finished ? t('plan_finished') : s.tv.isPracticeDay ? rangeText(t,s.m,s.seq,s.tv.requiredFrom,s.tv.requiredTo) : t('not_practice_day')}</b><p>{t('wird_read_tip')}</p></Card>}
+    {s && plan.track === 'wird' && <Card icon="📗" title={t('qpl_today')}><PlanTracker plan={plan} s={s} date={nav.date > today ? today : nav.date} /><ProgressLine s={s} /></Card>}
     {s && plan.track === 'wird' && <Reader riwaya={plan.riwaya} scope={'plan:' + plan.id} plan={plan} planState={s} />}
     <details open={plan.track !== 'wird'}><summary>{t('plan_details_history')}</summary>
     {s && <GoalCard plan={plan} s={s} onEdit={() => setSettings(true)} />}
-    {s && <Card title={t('qpl_today')} icon="☀️"><PlanNumbers s={s} /><TodaySteps plan={plan} s={s} date={nav.date > today ? today : nav.date} /></Card>}
+    {s && plan.track !== 'wird' && <Card title={t('qpl_today')} icon="☀️"><PlanTracker plan={plan} s={s} date={nav.date > today ? today : nav.date} /><ProgressLine s={s} /></Card>}
     {s && plan.track === 'hifz' && <HifzReview plan={plan} s={s} />}
     {s && <SurahBoard plan={plan} s={s} />}
     {s && <PlanLog plan={plan} s={s} />}
@@ -754,7 +763,9 @@ export function Reader({ riwaya, scope, plan, planState }: { riwaya: Riwaya; sco
     const at = planState.seq.indexOf(i)
     const ptr = planState.tv.pointer
     if (at < ptr) return alert(t('already_completed'))
-    store.save('quran_progress', { plan_id: plan.id, log_date: nav.date, from_index: ptr, to_index: at + 1, day_complete: at + 1 >= planState.tv.requiredTo, at: new Date().toISOString(), listener: plan.means?.listener || 'l_alone', methods: plan.steps?.date === nav.date ? plan.steps.done : [] })
+    store.save('quran_progress', { plan_id: plan.id, log_date: nav.date, from_index: ptr, to_index: at + 1, tracker: true, day_complete: at + 1 >= planState.tv.requiredTo, at: new Date().toISOString(), listener: plan.means?.listener || 'l_alone', methods: plan.steps?.date === nav.date ? plan.steps.done : [] })
+    const rq = portion(m, planState.seq, plan, planState.progress, nav.date).to, log = { ...(plan.daylog || {}) }; log[nav.date] = at + 1 >= rq ? 'done' : 'part'
+    store.save('quran_plans', { id: plan.id, daylog: log })
     savePos(page, i); setSel(null)
   }
   return <div className={`reader ${night ? 'night' : ''}`}>
@@ -843,34 +854,52 @@ export function useHifz(plan: Row | undefined, date: string) {
     const mem = memorizedPages(learnt as any, i => m.pageOfAyah[seq[i]], [...new Set(prior)])
     const day = hifzDay(mem, state, date, Number(plan.far_per_day || 5), Number(plan.means?.near_days || 7))
     const doneToday = new Set(progress.filter((p: Row) => p.review_page && p.log_date === date && !p.deleted_at).map((p: Row) => Number(p.review_page)))
-    return { s, mem, day, doneToday, surahOfPage: (pg: number) => { for (let i = 0; i < m.ayahCount; i++) if (m.pageOfAyah[i] === pg) return m.surah(m.surahOfAyah[i]).name_ar; return '' } }
+    return { s, mem, day, doneToday }
   }, [s, plan, date])
 }
+/** Review as a real tracker, shown by surah: each surah due today gets mastered / stumbled / forgot / not done. */
 export function HifzReview({ plan, s: _s, compact }: { plan: Row; s?: any; compact?: boolean }) {
   const { t, store, nav, today, toast } = useApp()
   const date = nav.date > today ? today : nav.date
   const h = useHifz(plan, date)
   if (!h) return null
-  const { day, doneToday } = h
-  const all = [...day.near.map(p => ({ p, layer: 'near' })), ...day.far.map(p => ({ p, layer: 'far' }))]
-  const left = all.filter(x => !doneToday.has(x.p))
-  const grade = (p: number, g: 'solid' | 'slips' | 'forgot') => {
-    store.save('quran_plans', { id: plan.id, review: { ...(plan.review || {}), [p]: gradePage((plan.review || {})[p], g, date) } })
-    store.save('quran_progress', { plan_id: plan.id, log_date: date, from_index: 0, to_index: 0, review_page: p, grade: g })
-    toast(g === 'solid' ? '✓ ' + t('hz_solid') : g === 'slips' ? t('hz_slips') : t('hz_forgot_toast'))
+  const { day } = h
+  const m: Mushaf = h.s.m
+  const primary = (pg: number) => { const c = new Map<number, number>(); for (const i of m.ayahsOnPage(pg)) c.set(m.surahOfAyah[i], (c.get(m.surahOfAyah[i]) || 0) + 1); return [...c.entries()].sort((a, b) => b[1] - a[1])[0][0] }
+  const groups: { surah: number; pages: number[]; layer: string }[] = []
+  const rows = h.s.progress.filter((r: Row) => r.review_page && r.log_date === date && !r.deleted_at)
+  const reviewed = rows.map((r: Row) => Number(r.review_page)).filter((p: number) => !day.near.includes(p) && !day.far.includes(p))   // what she already reviewed today stays visible
+  for (const [list, layer] of [[day.near, 'near'], [[...day.far, ...new Set<number>(reviewed)], 'far']] as const) for (const p of list) {
+    const su = primary(p); const g = groups.find(x => x.surah === su && x.layer === layer)
+    if (g) g.pages.push(p); else groups.push({ surah: su, pages: [p], layer })
   }
+  const gradeOf = (pages: number[]) => { const g = rows.filter((r: Row) => pages.includes(Number(r.review_page))).map((r: Row) => r.grade); return g.length === pages.length ? (g.includes('forgot') ? 'forgot' : g.includes('missed') ? 'missed' : g.includes('slips') ? 'slips' : 'solid') : null }
+  const mark = (pages: number[], g: 'solid' | 'slips' | 'forgot' | 'missed') => {
+    let review = { ...(plan.review || {}) }
+    for (const p of pages) {
+      if (g !== 'missed') review = { ...review, [p]: gradePage(review[p], g, date) }
+      store.save('quran_progress', { plan_id: plan.id, log_date: date, at: new Date().toISOString(), from_index: 0, to_index: 0, review_page: p, grade: g, late: date < today || undefined })
+    }
+    if (g !== 'missed') store.save('quran_plans', { id: plan.id, review })
+    toast(g === 'solid' ? '✓ ' + t('hz_solid') : g === 'slips' ? t('hz_slips') : g === 'forgot' ? t('hz_forgot_toast') : t('rv_missed_toast'))
+  }
+  const undo = (pages: number[]) => { for (const r of rows) if (pages.includes(Number(r.review_page))) store.remove('quran_progress', r.id); const keep = h.s.progress.filter((r: Row) => r.review_page && !(r.log_date === date && pages.includes(Number(r.review_page)))); store.save('quran_plans', { id: plan.id, review: rebuildReview(keep as any) }) }
+  const left = groups.filter(g => !gradeOf(g.pages))
+  const pgText = (ps: number[]) => ps.length === 1 ? `${t('page')} ${ps[0]}` : `${t('pages')} ${Math.min(...ps)}–${Math.max(...ps)}`
   return <Card title={t('hz_review_today')} icon="🔁">
-    {!all.length ? <p className="muted small">{h.mem.size ? t('hz_nothing_due') : t('hz_start_first')}</p> : <>
-      <p className="small">{t('hz_counts', { near: day.near.length, far: day.far.length, left: left.length })}</p>
-      {(compact ? left.slice(0, 3) : all).map(({ p, layer }) => <div key={p} className={`hz-row ${doneToday.has(p) ? 'done' : ''}`}>
-        <span className="hz-pg">{layer === 'near' ? '🆕' : '🔄'} {t('page')} {p} <small className="muted">{h.surahOfPage(p)}</small></span>
-        {doneToday.has(p) ? <small className="muted">✓</small> : <span className="hz-btns">
-          <button onClick={() => grade(p, 'solid')} title={t('hz_solid')}>✓</button>
-          <button onClick={() => grade(p, 'slips')} title={t('hz_slips')}>〰</button>
-          <button onClick={() => grade(p, 'forgot')} title={t('hz_forgot')}>✗</button></span>}
-      </div>)}
+    {!groups.length ? <p className="muted small">{h.mem.size ? t('hz_nothing_due') : t('hz_start_first')}</p> : <>
+      <p className="small">{t('rv_counts', { n: groups.length, left: left.length })}</p>
+      {(compact ? [...left, ...groups.filter(g => gradeOf(g.pages))].slice(0, 4) : groups).map(g => { const st = gradeOf(g.pages); return <div key={g.layer + g.surah} className={`rv-row ${st ? 'done' : ''}`}>
+        <div className="rv-name"><b>{g.layer === 'near' ? '🆕' : '🔄'} {m.surah(g.surah).name_ar}</b><small className="muted">{t(g.layer === 'near' ? 'rv_near' : 'rv_far')} · {pgText(g.pages)}</small></div>
+        {st ? <div className="rv-done"><span>{st === 'solid' ? '✅ ' + t('hz_solid') : st === 'slips' ? '〰️ ' + t('hz_slips') : st === 'forgot' ? '🔁 ' + t('hz_forgot') : '✖ ' + t('rv_not_done')}</span><button className="link small" onClick={() => undo(g.pages)}>↩</button></div>
+          : <div className="tr-btns">
+            <button className="ok" onClick={() => mark(g.pages, 'solid')}>✅ {t('hz_solid')}</button>
+            <button onClick={() => mark(g.pages, 'slips')}>〰️ {t('hz_slips')}</button>
+            <button onClick={() => mark(g.pages, 'forgot')}>🔁 {t('hz_forgot')}</button>
+            <button className="no" onClick={() => mark(g.pages, 'missed')}>✖ {t('rv_not_done')}</button></div>}
+      </div> })}
       {day.weak.length > 0 && !compact && <p className="warn small">⚠ {t('hz_weak', { p: day.weak.join('، ') })}</p>}
-      {!compact && <p className="muted small">{t('hz_legend')}</p>}
+      {!compact && <p className="muted small">{t('rv_legend')}</p>}
     </>}
   </Card>
 }

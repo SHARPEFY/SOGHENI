@@ -751,3 +751,35 @@ table.zk tr.tot td{font-weight:700}
 .entry-meta { font-size: .8rem; color: var(--muted); }
 .entry-title { margin: 6px 0 2px; }
 .entry-chips small { font-size: .95rem; }
+
+/* ───── المتتبّع الحقيقي ───── */
+.mp-head { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; background: none; padding: 0; cursor: pointer; font-family: inherit; text-align: start; gap: 6px; }
+.bar.thin { height: 4px; margin: 6px 0; }
+.tracker { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.tk-today { background: var(--bg); border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.tk-today.ok { background: var(--sage-soft); }
+.tk-today.missed { background: var(--rose-soft); }
+.tk-portion { display: flex; flex-direction: column; gap: 4px; }
+.tk-surah { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tk-surah b { font-size: 1.15rem; color: var(--mauve); }
+.tr-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-btns button { flex: 1 1 auto; min-height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-family: inherit; font-size: .88rem; padding: 4px 8px; }
+.tr-btns button.ok { background: var(--sage); color: #fff; border-color: var(--sage); font-weight: 700; }
+.tr-btns button.no { color: #a0461f; }
+.tr-btns button.lapse { color: var(--muted); }
+.tk-pending { background: var(--amber-soft); border-radius: 12px; padding: 8px; }
+.tracker.lapse { background: color-mix(in srgb, #7fa7d8 14%, var(--card)); border-radius: 16px; padding: 12px; }
+.tk-dots { display: flex; gap: 4px; justify-content: space-between; }
+.tk-dots .dot { flex: 1; height: 22px; border-radius: 6px; background: var(--line); display: grid; place-items: center; font-size: .65rem; }
+.tk-dots .d-done, .tk-dots .d-late { background: var(--sage-soft); }
+.tk-dots .d-part { background: var(--amber-soft); }
+.tk-dots .d-missed { background: var(--rose-soft); }
+.tk-dots .d-lapse { background: color-mix(in srgb, #7fa7d8 22%, var(--card)); }
+.tk-dots .d-rest, .tk-dots .d-before { opacity: .35; }
+.tk-dots .d-none { background: repeating-linear-gradient(45deg, var(--line) 0 3px, transparent 3px 6px); }
+.tk-advice { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 12px; padding: 8px 10px; background: var(--mauve-soft); }
+.tk-progress { margin-top: 8px; }
+.rv-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rv-row.done { opacity: .75; }
+.rv-name { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.rv-done { display: flex; justify-content: space-between; }
