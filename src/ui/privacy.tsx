@@ -20,7 +20,16 @@ const FR = [
   ['Tes droits', 'Exporte tes données à tout moment et supprime définitivement ton compte, avec toutes ses données et fichiers, depuis les réglages. Contact RGPD : adresse ajoutée avant le lancement.'],
   ['Pas un avis médical ou religieux', 'Les estimations de santé sont indicatives, le contenu psychologique est éducatif, et l’app ne prend aucune décision religieuse à ta place.'],
 ]
+const EN = [
+  ['What we keep', 'Your account (email) and what you record in the app: agenda, tasks, worship, diary, feelings, health, cycle, budget, photos and recordings.'],
+  ['End-to-end encryption', 'Diary, feelings, photos, recordings, health, cycle, finances, appointment titles and notes are encrypted on your device before sending, with a key only you hold. The server stores unreadable text only — neither the publisher nor the hosts can read it. Technical data needed for syncing stays readable: dates, statuses (done/postponed), Quran positions and progress, dhikr counters and prayers noted.'],
+  ['Recovery key', 'Shown only once when the account is created. If you lose both your password and this key, nobody can recover your encrypted data: that is the price of complete privacy.'],
+  ['On your device', 'A copy stays on the device so the app works offline; it is erased when you sign out.'],
+  ['Processors', 'Supabase (database, files, accounts) and Vercel (app hosting). No selling of data, no advertising, no trackers.'],
+  ['Your rights', 'Export your data at any time and permanently delete your account, with all its data and files, from the settings. GDPR contact: address added before launch.'],
+  ['Not medical or religious advice', 'Health estimates are indicative, the psychological content is educational, and the app makes no religious decisions on your behalf.'],
+]
 export function PrivacyText({ lang }: { lang: Lang }) {
-  const items = lang === 'fr' ? FR : AR
+  const items = lang === 'fr' ? FR : lang === 'en' ? EN : AR
   return <div className="privacy">{items.map(([h, b]) => <section key={h}><h3>{h}</h3><p>{b}</p></section>)}</div>
 }

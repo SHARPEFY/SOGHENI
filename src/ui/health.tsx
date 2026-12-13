@@ -4,7 +4,7 @@ import { AltMedicine } from './herbs'
 import { WomensHealth } from './womens'
 import { Appointments, Directory, HEALTH_CATS, MedicalCards } from './care'
 import { useState } from 'react'
-import { HEALTH_TEMPLATES } from '../content/library'
+import { HEALTH_TEMPLATES, titleIn } from '../content/library'
 import { occurrencesOn } from '../lib/agenda'
 import { Btn, Card, Empty, Field, Modal, fmtDate, keyId, useApp, useRows } from './core'
 import { ItemForm, OccRow } from './items'
@@ -64,7 +64,7 @@ function Routine() {
     <HealthQuick date={nav.date} />
     {occ.length > 0 && <Card title={t('rt_daily_habits')} icon="🧴"><ul className="occs">{occ.map(o => <OccRow key={o.item.id} o={o} day={nav.date} />)}</ul></Card>}
     <Card title={t('rt_quick_habits')} icon="✨">
-      <div className="chips">{HEALTH_TEMPLATES.filter(h => !items.some(i => i.title === h.title || i.title === h.titleFr)).map(h => <button key={h.title} className="chip" onClick={() => store.save('items', { kind: 'routine', domain: 'health', icon: h.icon, title: lang === 'fr' ? h.titleFr : h.title, recurrence: { freq: 'daily' }, original_date: nav.date, current_date_: nav.date })}>{h.icon} {lang === 'fr' ? h.titleFr : h.title} ＋</button>)}</div>
+      <div className="chips">{HEALTH_TEMPLATES.filter(h => !items.some(i => i.title === h.title || i.title === h.titleFr || i.title === h.titleEn)).map(h => <button key={h.title} className="chip" onClick={() => store.save('items', { kind: 'routine', domain: 'health', icon: h.icon, title: titleIn(h, lang), recurrence: { freq: 'daily' }, original_date: nav.date, current_date_: nav.date })}>{h.icon} {titleIn(h, lang)} ＋</button>)}</div>
     </Card>
     </div>
   </div>

@@ -26,10 +26,11 @@ export function toHijri(date: string, offset = 0): Hijri | null {
 
 export const HIJRI_MONTHS_AR = ['محرّم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوّال', 'ذو القعدة', 'ذو الحجة']
 export const HIJRI_MONTHS_FR = ['Muharram', 'Safar', 'Rabi‘ I', 'Rabi‘ II', 'Joumada I', 'Joumada II', 'Rajab', 'Cha‘ban', 'Ramadan', 'Chawwal', 'Dhou al-Qi‘da', 'Dhou al-Hijja']
-export function hijriLabel(h: Hijri | null, lang: 'ar' | 'fr', withYear = true) {
+export const HIJRI_MONTHS_EN = ['Muharram', 'Safar', 'Rabi‘ al-Awwal', 'Rabi‘ al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Sha‘ban', 'Ramadan', 'Shawwal', 'Dhul-Qa‘dah', 'Dhul-Hijjah']
+export function hijriLabel(h: Hijri | null, lang: 'ar' | 'fr' | 'en', withYear = true) {
   if (!h) return ''
-  const m = (lang === 'fr' ? HIJRI_MONTHS_FR : HIJRI_MONTHS_AR)[h.m - 1]
-  return `${h.d} ${m}${withYear ? ' ' + h.y + (lang === 'fr' ? ' H' : 'هـ') : ''}`
+  const m = (lang === 'fr' ? HIJRI_MONTHS_FR : lang === 'en' ? HIJRI_MONTHS_EN : HIJRI_MONTHS_AR)[h.m - 1]
+  return `${h.d} ${m}${withYear ? ' ' + h.y + (lang === 'fr' ? ' H' : lang === 'en' ? ' AH' : 'هـ') : ''}`
 }
 
 export type FastKind = 'obligatory' | 'sunnah' | 'forbidden'

@@ -36,7 +36,7 @@ import { occurrencesOn, setAnchorTimes } from '../lib/agenda'
 import { nowTimeIn, toMin, todayIn } from '../lib/dates'
 import { DOMAINS } from '../content/library'
 import { AppCtx, Btn, Field, keyId, makeT, useStoreVersion, type Ctx, type Nav } from './core'
-import type { Lang } from './i18n'
+import { LANG_NAMES, type Lang } from './i18n'
 import { DayView, MonthView, WeekView } from './periods'
 import { WorshipScreen } from './worship'
 import { HealthScreen } from './health'
@@ -67,12 +67,13 @@ async function wipeDevice(store: Store | null) {
 }
 
 export function App() {
-  const [lang0] = useState<Lang>(() => (localStorage.getItem('lang') as Lang) || 'ar')
+  // the very first screen: she chooses her language; afterwards the app speaks only that language (changeable in settings)
+  const [lang0, setLang0] = useState<Lang | null>(() => (localStorage.getItem('lang') as Lang) || null)
   const [session, setSession] = useState<{ uid: string; email?: string } | null | undefined>(undefined)
   const [testMode, setTestMode] = useState(() => localStorage.getItem('test_mode') === '1')
   const [recovering, setRecovering] = useState(false)
   const [mfa, setMfa] = useState<'checking' | 'need' | 'ok'>('checking')
-  const t = makeT(lang0)
+  const t = makeT(lang0 || 'ar')
   useEffect(() => {
     if (!session || testMode) { setMfa('ok'); return }
     setMfa('checking'); needsSecondFactor().then(n => setMfa(n ? 'need' : 'ok')).catch(() => setMfa('ok'))
@@ -95,6 +96,7 @@ export function App() {
     await supabase()?.auth.signOut()
   }
 
+  if (!lang0) return <LanguagePicker onPick={l => { localStorage.setItem('lang', l); setLang0(l) }} />
   if (session === undefined) return <Splash />
   if (!session) return <AuthScreen t={t} lang={lang0} onTest={() => { localStorage.setItem('test_mode', '1'); setTestMode(true) }} />
   if (recovering) return <NewPasswordScreen t={t} onDone={() => setRecovering(false)} />
@@ -184,7 +186,7 @@ function AuthScreen({ t, lang, onTest }: { t: (k: string, v?: any) => string; la
       <div className="logo">🌸</div>
       <h1>صغني — SOGHENI</h1>
       <p className="muted">{t('tagline')}</p>
-      <div className="row center"><button className="link" onClick={() => { localStorage.setItem('lang', lang === 'ar' ? 'fr' : 'ar'); location.reload() }}>{lang === 'ar' ? 'Français' : 'العربية'}</button></div>
+      <div className="row center lang-links">{(['ar', 'fr', 'en'] as const).filter(l => l !== lang).map(l => <button key={l} className="link" onClick={() => { localStorage.setItem('lang', l); location.reload() }}>{LANG_NAMES[l]}</button>)}</div>
       {sb && <OAuthButtons t={t} lang={lang} />}
       {sb ? <div className="form">
         <Field label={t('email')}><input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
@@ -411,6 +413,24 @@ function OAuthButtons({ t, lang }: { t: (k: string) => string; lang: Lang }) {
     {enabled.apple && <button className="oauth-btn apple" onClick={() => go('apple')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.9-1.1-2.9-4.3zM13.9 5.3c.7-.9 1.2-2 1-3.2-1 .1-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3.1-1.5z"/></svg>{t('continue_apple')}</button>}
     {enabled.google && <button className="oauth-btn google" onClick={() => go('google')}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.9c2.2-2.1 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.1-1.6.4-2.3V6.6H1.3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C17.9 1.2 15.2 0 12 0 7.3 0 3.3 2.7 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>{t('continue_google')}</button>}
     {err && <p className="warn-box small">{err}</p>}
-    <div className="or"><span>{lang === 'fr' ? 'ou' : 'أو'}</span></div>
+    <div className="or"><span>{lang === 'fr' ? 'ou' : lang === 'en' ? 'or' : 'أو'}</span></div>
+  </div>
+}
+
+/** First screen of the app: three languages, nothing else. */
+function LanguagePicker({ onPick }: { onPick: (l: Lang) => void }) {
+  useEffect(() => { document.documentElement.dir = 'ltr' }, [])
+  return <div className="auth lang-pick">
+    <div className="auth-card">
+      <div className="logo">🌸</div>
+      <h1>صغني — SOGHENI</h1>
+      <p className="muted center">اختاري لغتك · Choisis ta langue · Choose your language</p>
+      <div className="lang-btns">
+        <button dir="rtl" onClick={() => onPick('ar')}><b>العربية</b><small>ابدئي بالعربية</small></button>
+        <button onClick={() => onPick('fr')}><b>Français</b><small>Commencer en français</small></button>
+        <button onClick={() => onPick('en')}><b>English</b><small>Start in English</small></button>
+      </div>
+      <p className="muted small center">تغيير اللغة لاحقاً من الإعدادات · Modifiable dans les réglages · You can change it later in Settings</p>
+    </div>
   </div>
 }

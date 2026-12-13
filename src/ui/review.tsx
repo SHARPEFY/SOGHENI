@@ -44,7 +44,7 @@ export function ReviewSummary({ days, type }: { days: string[]; type: 'week' | '
       <Stat icon="🔁" label={t('habits')} value={pct(r.habits.rate)} />
       <Stat icon="🕌" label={t('prayers')} value={r.prayers.possible ? `${r.prayers.done}/${r.prayers.possible}` : '—'} extra={<Delta a={r.prayers.done} b={prev.prayers.done} />} />
       <Stat icon="📗" label={t('ayat_read')} value={String(r.quran.ayat)} extra={<Delta a={r.quran.ayat} b={prev.quran.ayat} />} />
-      {r.dhikr > 0 && <Stat icon="📿" label={t('dhikr_total')} value={r.dhikr.toLocaleString(lang === 'ar' ? 'ar' : 'fr')} />}
+      {r.dhikr > 0 && <Stat icon="📿" label={t('dhikr_total')} value={r.dhikr.toLocaleString(lang === 'ar' ? 'ar' : lang)} />}
       {r.fasts > 0 && <Stat icon="🌙" label={t('fast_days')} value={String(r.fasts)} />}
       <Stat icon="🤍" label={t('gratitude_lines')} value={String(r.gratitude.count)} />
       {r.duas.answered.length > 0 && <Stat icon="✨" label={t('duas_answered')} value={String(r.duas.answered.length)} />}

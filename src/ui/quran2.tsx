@@ -231,6 +231,6 @@ function Progress({ map, log, all, owner }: { map: MemoMap; log: Row[]; all: Row
       <text x={10} y={H - 2} className="g-lbl">{fmtDate(pts[0].date, lang, { month: 'short', year: 'numeric' })}</text><text x={W - 10} y={H - 2} textAnchor="end" className="g-lbl">{fmtDate(today, lang, { month: 'short', year: 'numeric' })}</text>
     </svg> : <p className="muted small">{t('ql_growth_empty')}</p>}
     {rate > 0 && <p className="small">{t('ql_rate', { n: Math.round(rate * 7 * 10) / 10 })}{eta ? ' · ' + t('ql_eta', { d: fmtDate(eta, lang, { month: 'long', year: 'numeric' }) }) : ''}</p>}
-    {weak.length > 0 && <p className="small">🟡 {t('ql_weak_pages')}: {weak.slice(0, 20).join('، ')}{weak.length > 20 ? '…' : ''}</p>}
+    {weak.length > 0 && <p className="small">🟡 {t('ql_weak_pages')}: {weak.slice(0, 20).join(document.documentElement.lang === 'ar' ? '، ' : ', ')}{weak.length > 20 ? '…' : ''}</p>}
   </Card>
 }

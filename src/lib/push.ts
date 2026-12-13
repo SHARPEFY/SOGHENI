@@ -64,7 +64,7 @@ export function duaMoment(d: string, hijriOffset: number): 'friday' | 'arafah' |
 }
 
 /** Pure: which reminders should exist for the next `days` days. */
-export function planPushes(o: { items: Row[]; events: Row[]; plans: Row[]; progress: Row[]; profile: Row; today: string; now: Date; days?: number; idFor: (...p: string[]) => string; t: (k: string, v?: any) => string; wdata?: WhisperData; lang?: 'ar' | 'fr'; fallback?: (day: string) => string; duas?: Row[]; prayerTimes?: (date: string) => PrayerTimes | null; weekStartDay?: number; ramadan?: { hasLetter: (hYear: number) => boolean; zakatPaid: (hYear: number) => boolean }; capsules?: Row[]; repro?: { nextPeriod: string | null }; life?: { dates: (YearlyDate & { personName?: string })[]; overdue: string[]; homework: Row[] } }): PlannedPush[] {
+export function planPushes(o: { items: Row[]; events: Row[]; plans: Row[]; progress: Row[]; profile: Row; today: string; now: Date; days?: number; idFor: (...p: string[]) => string; t: (k: string, v?: any) => string; wdata?: WhisperData; lang?: 'ar' | 'fr' | 'en'; fallback?: (day: string) => string; duas?: Row[]; prayerTimes?: (date: string) => PrayerTimes | null; weekStartDay?: number; ramadan?: { hasLetter: (hYear: number) => boolean; zakatPaid: (hYear: number) => boolean }; capsules?: Row[]; repro?: { nextPeriod: string | null }; life?: { dates: (YearlyDate & { personName?: string })[]; overdue: string[]; homework: Row[] } }): PlannedPush[] {
   const { items, events, plans, progress, profile, today, now, t } = o
   const tz = profile.timezone || 'Africa/Algiers'
   const out: PlannedPush[] = []

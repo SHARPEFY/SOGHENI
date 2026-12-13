@@ -1,3 +1,4 @@
+import type { Lang } from '../ui/i18n'
 // Smart daily whispers — composed ON THE DEVICE from the user's own data (mood, energy, agenda, priorities,
 // habits, gratitude). Nothing is sent to any AI or server in clear: the chosen text is sealed before upload.
 // Rule-based and transparent: every whisper carries the reason it was chosen.
@@ -9,59 +10,72 @@ import type { Row } from './tables'
 export type WhisperKind = 'calm' | 'low_energy' | 'busy' | 'light' | 'celebrate' | 'return' | 'gratitude_echo' | 'fasting' | 'priority' | 'gentle_care' | 'default'
                        | 'evening_celebrate' | 'evening_gratitude' | 'evening_soft'
 
-const P: Record<WhisperKind, { ar: string[]; fr: string[] }> = {
+const P: Record<WhisperKind, { ar: string[]; fr: string[]; en: string[] }> = {
   calm: {
     ar: ['خذي نفسًا عميقًا… ليس عليكِ حمل كل شيء اليوم.', 'القلق ضيف عابر، وأنتِ البيت. كوني لطيفة معه ومع نفسك.', 'خطوة واحدة صغيرة تكفي لتهدئة القلب. اختاري أصغرها.', 'ألا بذكر الله تطمئن القلوب. دقيقة ذكر قد تغيّر يومك.', 'لستِ مطالبة بأن تكوني بخير طوال الوقت. يكفي أن تكوني صادقة مع نفسك.', 'اكتبي ما يقلقك في سطر واحد، ثم اتركيه على الورق.'],
     fr: ['Respire profondément… tu n’as pas à tout porter aujourd’hui.', 'L’inquiétude est une invitée de passage ; sois douce avec elle et avec toi.', 'Un seul petit pas suffit pour apaiser le cœur. Choisis le plus petit.', 'Écris ce qui t’inquiète en une ligne, puis laisse-le sur le papier.'],
+    en: ['Breathe deeply… you don’t have to carry everything today.', 'Worry is a passing guest; be gentle with it and with yourself.', 'One small step is enough to calm the heart. Choose the smallest.', 'Write what worries you in one line, then leave it on the paper.'],
   },
   low_energy: {
     ar: ['طاقتك منخفضة؟ هذا يوم مناسب للخفيف والضروري فقط.', 'الراحة ليست كسلًا، إنها وقود الخطوة القادمة.', 'اشربي ماءً، وخففي قائمتك، وابدئي بما يُفرح قلبك.', 'جسدك يتكلّم، فاستمعي إليه بلطف اليوم.', 'لا بأس أن ينجز اليوم القليل. القليل الدائم كثير.'],
     fr: ['Peu d’énergie ? Aujourd’hui, l’essentiel et le léger suffisent.', 'Le repos n’est pas de la paresse, c’est le carburant du prochain pas.', 'Bois de l’eau, allège ta liste, commence par ce qui te fait du bien.'],
+    en: ['Low energy? Today, the essential and the light are enough.', 'Rest is not laziness, it is fuel for the next step.', 'Drink some water, lighten your list, start with what does you good.'],
   },
   busy: {
     ar: ['يومك مزدحم: ركّزي على ثلاث أولويات، والباقي يمكنه الانتظار.', 'كثرة المواعيد اليوم لا تعني كثرة الضغط. خذي فاصلًا قصيرًا بين كل موعد وآخر.', 'يوم ممتلئ ينتظرك. ابدئيه بالدعاء: «اللهم بارك لي في وقتي».', 'رتّبي يومك بهدوء، وتذكّري أن تأكلي وتشربي وتتنفسي.'],
     fr: ['Journée chargée : concentre-toi sur trois priorités, le reste peut attendre.', 'Beaucoup de rendez-vous ne veut pas dire beaucoup de stress. Garde une petite pause entre chacun.', 'Organise ta journée calmement, et n’oublie pas de manger, boire, respirer.'],
+    en: ['A full day: focus on three priorities, the rest can wait.', 'Many appointments don’t have to mean much stress. Keep a short pause between each one.', 'Organise your day calmly, and don’t forget to eat, drink and breathe.'],
   },
   light: {
     ar: ['يوم هادئ أمامك. ما الشيء الذي أجّلتِه طويلًا ويستحق ساعة من وقتك؟', 'المساحة الفارغة في يومك هدية. املئيها بما يغذّي روحك.', 'يوم خفيف فرصة لخطوة صغيرة في أحد مساراتك.'],
     fr: ['Une journée calme t’attend. Qu’as-tu reporté longtemps qui mérite une heure ?', 'L’espace libre dans ta journée est un cadeau. Remplis-le de ce qui nourrit ton âme.'],
+    en: ['A calm day awaits you. What have you put off for a long time that deserves an hour?', 'The free space in your day is a gift. Fill it with what nourishes your soul.'],
   },
   celebrate: {
     ar: ['أنجزتِ {n} أمس. هذا ليس قليلًا. افتخري بنفسك قليلًا اليوم.', 'التزامك يكبر بهدوء: {n} أمس. استمري بنفس اللطف.', 'تقدّمكِ أمس يستحق ابتسامة: {n}. ما الخطوة الصغيرة لليوم؟'],
     fr: ['Hier, tu as accompli {n}. Ce n’est pas rien : sois fière de toi aujourd’hui.', 'Ton engagement grandit doucement : {n} hier. Continue avec la même douceur.'],
+    en: ['Yesterday you achieved {n}. That’s not nothing: be proud of yourself today.', 'Your commitment is growing gently: {n} yesterday. Carry on with the same gentleness.'],
   },
   return: {
     ar: ['مرحبًا بعودتك. لا تعوّضي ما فات، ابدئي من هنا فقط.', 'العودة نفسها إنجاز. خطوة صغيرة اليوم تكفي.', 'اشتقنا لكِ. ما الشيء الأصغر الذي يعيدك إلى نفسك اليوم؟'],
     fr: ['Bon retour. Ne rattrape pas tout, recommence simplement d’ici.', 'Revenir est déjà une réussite. Un petit pas aujourd’hui suffit.'],
+    en: ['Welcome back. Don’t catch up on everything, simply start again from here.', 'Coming back is already a success. One small step today is enough.'],
   },
   gratitude_echo: {
     ar: ['قبل أيام كنتِ ممتنة لـ: «{g}». ما زالت النِّعم حولك.', 'تذكّري: «{g}»… هذا من فضل الله عليك.', 'من امتنانك الأخير: «{g}». ماذا تضيفين اليوم؟'],
     fr: ['Il y a quelques jours, tu étais reconnaissante pour : « {g} ». Les bienfaits sont toujours là.', 'Souviens-toi : « {g} ». Qu’ajoutes-tu aujourd’hui ?'],
+    en: ['A few days ago you were grateful for: “{g}”. The blessings are still here.', 'Remember: “{g}”. What will you add today?'],
   },
   fasting: {
     ar: ['اليوم {f}. إن نويتِ الصيام، تقبّل الله منك. وإن لم تستطيعي، فالنية الطيبة لها أجر.', 'يوم {f} 🌙 بارك الله في يومك وصيامك.'],
     fr: ['Aujourd’hui : {f}. Si tu jeûnes, qu’Allah l’accepte ; sinon, la bonne intention compte.', 'Jour de {f} 🌙 Belle journée bénie.'],
+    en: ['Today: {f}. If you are fasting, may Allah accept it; if not, the good intention counts.', 'A day of {f} 🌙 Have a blessed day.'],
   },
   priority: {
     ar: ['أولويتك اليوم: «{p}». ابدئي بها قبل أن يسرقك اليوم.', 'تذكير لطيف: «{p}» هي ما اخترتِه لهذا اليوم.'],
     fr: ['Ta priorité du jour : « {p} ». Commence par elle avant que la journée t’emporte.', 'Petit rappel : « {p} », c’est ce que tu as choisi pour aujourd’hui.'],
+    en: ['Your priority today: “{p}”. Start with it before the day carries you away.', 'A small reminder: “{p}” is what you chose for today.'],
   },
   gentle_care: {
     ar: ['لاحظتُ أن الأيام الأخيرة كانت ثقيلة عليك. لا تحملي ذلك وحدك: حدّثي شخصًا تثقين به، أو مختصًا إن استمر الثقل.', 'أنتِ تستحقين الدعم. كلمة مع شخص قريب أو مختص قد تخفّف الكثير.'],
     fr: ['Ces derniers jours semblent lourds. Ne porte pas cela seule : parle à quelqu’un de confiance, ou à un professionnel si cela dure.', 'Tu mérites du soutien. Une conversation avec un proche ou un professionnel peut beaucoup alléger.'],
+    en: ['The last few days seem heavy. Don’t carry this alone: talk to someone you trust, or to a professional if it lasts.', 'You deserve support. A conversation with a loved one or a professional can lighten a lot.'],
   },
-  default: { ar: [], fr: [] },
+  default: { ar: [], fr: [], en: [] },
   evening_celebrate: {
     ar: ['شكرًا لكِ على يومك: {n}. نامي وقلبك راضٍ 🤍', 'اليوم أنجزتِ {n}. هذا جميل، احمدي الله واسترخي.', 'كل خطوة اليوم تُحتسب: {n}. تصبحين على خير.'],
     fr: ['Merci pour ta journée : {n}. Dors le cœur apaisé 🤍', 'Aujourd’hui tu as accompli {n}. C’est beau ; repose-toi.'],
+    en: ['Thank you for your day: {n}. Sleep with a peaceful heart 🤍', 'Today you achieved {n}. That’s beautiful; rest now.'],
   },
   evening_gratitude: {
     ar: ['قبل النوم: ما الشيء الصغير الذي أنتِ ممتنة له اليوم؟', 'سطر امتنان واحد قبل النوم يغيّر طعم الغد.', 'ختام اليوم: اذكري نعمة واحدة، وقولي الحمد لله.'],
     fr: ['Avant de dormir : quelle petite chose t’a rendue reconnaissante aujourd’hui ?', 'Une ligne de gratitude avant de dormir change le goût de demain.'],
+    en: ['Before sleeping: what small thing made you grateful today?', 'One line of gratitude before sleep changes the taste of tomorrow.'],
   },
   evening_soft: {
     ar: ['إن كان اليوم صعبًا، فقد انتهى. غدًا صفحة جديدة 🌙', 'لا تحاسبي نفسك الليلة. يكفي أنكِ حاولتِ.'],
     fr: ['Si la journée a été difficile, elle est finie. Demain est une page neuve 🌙', 'Ne te juge pas ce soir. Avoir essayé suffit.'],
+    en: ['If the day was hard, it is over. Tomorrow is a fresh page 🌙', 'Don’t judge yourself tonight. Having tried is enough.'],
   },
 }
 
@@ -80,9 +94,14 @@ export function accomplishments(d: WhisperData, day: string) {
   const gratitude = d.gratitude.some(g => !g.deleted_at && (g.day === day || (g.entry_at || '').startsWith(day)) && (g.body || '').trim())
   return { done, quran, prayers, gratitude }
 }
-function achievementText(a: ReturnType<typeof accomplishments>, lang: 'ar' | 'fr') {
+function achievementText(a: ReturnType<typeof accomplishments>, lang: Lang) {
   const parts: string[] = []
-  if (lang === 'fr') {
+  if (lang === 'en') {
+    if (a.done) parts.push(`${a.done} task(s)/habit(s)`)
+    if (a.prayers) parts.push(`${a.prayers}/5 prayers`)
+    if (a.quran) parts.push(`${a.quran} verse(s)`)
+    if (a.gratitude) parts.push('a moment of gratitude')
+  } else if (lang === 'fr') {
     if (a.done) parts.push(`${a.done} tâche(s)/habitude(s)`)
     if (a.prayers) parts.push(`${a.prayers}/5 prières`)
     if (a.quran) parts.push(`${a.quran} verset(s)`)
@@ -93,11 +112,11 @@ function achievementText(a: ReturnType<typeof accomplishments>, lang: 'ar' | 'fr
     if (a.quran) parts.push(`${a.quran} آية`)
     if (a.gratitude) parts.push('لحظة امتنان')
   }
-  return parts.join(lang === 'fr' ? ', ' : '، ')
+  return parts.join(lang === 'ar' ? '، ' : ', ')
 }
 
 /** Morning whisper for `day`. Priority order is explicit so the choice is explainable. */
-export function morningWhisper(d: WhisperData, day: string, lang: 'ar' | 'fr', fallback: string): Whisper {
+export function morningWhisper(d: WhisperData, day: string, lang: Lang, fallback: string): Whisper {
   const L = (k: WhisperKind) => P[k][lang].length ? P[k][lang] : P[k].ar
   const seed = day + lang
   const recentMoods = d.moods.filter(m => !m.deleted_at && m.log_date < day && m.log_date >= addDays(day, -7))
@@ -139,7 +158,7 @@ export function morningWhisper(d: WhisperData, day: string, lang: 'ar' | 'fr', f
 }
 
 /** Evening message: thanks for what was actually done today, or a gentle gratitude prompt. */
-export function eveningWhisper(d: WhisperData, day: string, lang: 'ar' | 'fr'): Whisper {
+export function eveningWhisper(d: WhisperData, day: string, lang: Lang): Whisper {
   const L = (k: WhisperKind) => P[k][lang].length ? P[k][lang] : P[k].ar
   const a = accomplishments(d, day)
   const seed = 'eve' + day + lang

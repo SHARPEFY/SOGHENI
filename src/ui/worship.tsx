@@ -229,7 +229,7 @@ function FastPlanner({ date }: { date: string }) {
   const [occasion, selectOccasion] = useState('white_days')
   const candidates = dates.filter(x=>x.reasons.some(r=>r.key===occasion))
   return <Card icon="🗓️" title={t('fast_plan_action')}><p>{t('fast_plan_tip')}</p>
-    <fieldset><legend>{lang === 'ar' ? 'اختاري مناسبة الصيام' : 'Choisir une occasion de jeûne'}</legend>
+    <fieldset><legend>{lang === 'ar' ? 'اختاري مناسبة الصيام' : lang === 'en' ? 'Choose a fasting occasion' : 'Choisir une occasion de jeûne'}</legend>
       <Chips options={['white_days','arafah','tasua','ashura','monday','thursday','shawwal_six','dhul_hijjah_10']} value={occasion} onChange={selectOccasion} render={v=>t('fr_'+v)} />
       <select aria-label={t('date')} value={candidates.some(x=>x.d===day)?day:''} onChange={e=>{if(e.target.value){choose(e.target.value);setType('nafl')}}}><option value="">{t('date')}</option>{candidates.map(x=><option key={x.d} value={x.d}>{hijriLabel(toHijri(x.d,Number(profile.hijri_offset||0)),lang)} · {fmtDate(x.d,lang)}</option>)}</select></fieldset>
     <Field label={t('date')}><input type="date" min={today} value={day} onChange={e => choose(e.target.value)} /></Field>

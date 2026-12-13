@@ -93,7 +93,7 @@ export function GoalCard({ plan, s, onEdit }: { plan: Row; s: any; onEdit: () =>
     <div className="row between"><b>🎯 {t('qg_title')}</b><Btn kind="ghost" onClick={onEdit}>✎ {t('edit')}</Btn></div>
     {(plan.why || goal?.why) && <p className="small">🤍 {plan.why || goal?.why}</p>}
     <p className="small">✔️ {t('dr_success')}: <b>{plan.success_criteria || goal?.success_criteria || t('qg_default_crit_' + plan.track)}</b></p>
-    {deadline && <p className="small">⏳ {t('qg_deadline')}: <b>{new Date(deadline + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar' : 'fr', { day: 'numeric', month: 'long', year: 'numeric' })}</b>
+    {deadline && <p className="small">⏳ {t('qg_deadline')}: <b>{new Date(deadline + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar' : lang, { day: 'numeric', month: 'long', year: 'numeric' })}</b>
       {est && <> · {late ? <span className="warn">{t('qg_late', { d: est })}</span> : <span className="ok-t">{t('qg_on_track')}</span>}</>}</p>}
     <p className="small"><b>🧰 {t('qm2_title')}:</b></p>
     <MeansSummary plan={plan} />
@@ -303,7 +303,7 @@ export function PlanLog({ plan, s }: { plan: Row; s: any }) {
     {form && <SessionForm plan={plan} s={s} row={form === 'new' ? null : form} onClose={() => setForm(null)} />}
   </Card>
 }
-const fmtShort = (d: string, lang: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar' : 'fr', { day: 'numeric', month: 'short' })
+const fmtShort = (d: string, lang: string) => new Date(d + 'T12:00:00').toLocaleDateString(lang === 'ar' ? 'ar' : lang, { day: 'numeric', month: 'short' })
 function describeSeq(m: Mushaf, seq: number[], a: number, b: number) {
   const x = m.keyOf(seq[a]), y = m.keyOf(seq[Math.max(a, b - 1)])
   return x.surah === y.surah ? `${m.surah(x.surah).name_ar} ${x.ayah}–${y.ayah}` : `${m.surah(x.surah).name_ar} ${x.ayah} ← ${m.surah(y.surah).name_ar} ${y.ayah}`

@@ -61,7 +61,7 @@ export function QiblaTab() {
     </Card>
     <Card title={t('qibla_info')} icon="📍">
       <p>{loc.name || `${loc.lat.toFixed(3)}, ${loc.lng.toFixed(3)}`}</p>
-      <p className="muted">{t('distance_to_kaaba', { n: km.toLocaleString(lang === 'ar' ? 'ar' : 'fr') })}</p>
+      <p className="muted">{t('distance_to_kaaba', { n: km.toLocaleString(lang === 'ar' ? 'ar' : lang) })}</p>
       <ul className="simple small">
         <li>{t('compass_tip_flat')}</li>
         <li>{t('compass_tip_metal')}</li>

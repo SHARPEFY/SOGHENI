@@ -1,3 +1,4 @@
+import { LANG_NAMES } from './i18n'
 // First-run welcome (4 short steps) + what is shown: domains and the Day page cards (choice + order).
 import { useState } from 'react'
 import { DOMAINS } from '../content/library'
@@ -80,7 +81,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       <p className="ob-logo">🕊️</p>
       <h2 className="center">{t('ob_welcome')}</h2>
       <p className="center muted">{t('ob_welcome_text')}</p>
-      <Chips options={['ar', 'fr'] as const} value={lang} onChange={v => setProfile({ language: v })} render={o => o === 'ar' ? 'العربية' : 'Français'} />
+      <Chips options={['ar', 'fr', 'en'] as const} value={lang} onChange={v => setProfile({ language: v })} render={o => LANG_NAMES[o]} />
       <p className="small muted center">🔒 {t('ob_privacy')}</p>
     </Card>}
     {step === 1 && <div><h3 className="center">📍 {t('ob_where')}</h3><p className="center muted small">{t('ob_where_text')}</p><LocationCard /></div>}

@@ -172,7 +172,7 @@ export function PausesScreen() {
     <Card title={t('pz_now')} icon="⏸">{active.length ? <ul className="simple">{active.map(p => <li key={p.id} onClick={() => go({ domain: p.part === 'learning' ? 'learning' : p.part, sub: undefined })}>{PAUSE_PARTS[p.part]?.icon} <b>{t('pn_' + p.part)}</b> · {diffDays(String(p.started_at).slice(0, 10), today) > 0 ? t('pz_since', { n: diffDays(String(p.started_at).slice(0, 10), today) }) : t('pz_today')}</li>)}</ul> : <p className="muted small">{t('pz_none_now')}</p>}</Card>
     <Card title={t('pz_calendar')} icon="🗓️">
       <div className="row between"><Btn kind="ghost" onClick={() => setMk(addMonths(mk, -1))}>‹</Btn><b>{fmtDate(mk + '-01', lang, { month: 'long', year: 'numeric' })}</b><Btn kind="ghost" onClick={() => setMk(addMonths(mk, 1))}>›</Btn></div>
-      <div className="log-cal">{[6, 0, 1, 2, 3, 4, 5].map(w => <small key={w} className="muted">{(lang === 'ar' ? 'حنثرخجس' : 'DLMMJVS')[w]}</small>)}
+      <div className="log-cal">{[6, 0, 1, 2, 3, 4, 5].map(w => <small key={w} className="muted">{(lang === 'ar' ? 'حنثرخجس' : lang === 'en' ? 'SMTWTFS' : 'DLMMJVS')[w]}</small>)}
         {Array.from({ length: lead }, (_, i) => <span key={'b' + i} />)}
         {days.map(d => { const ps = on(d); return <div key={d} className={`lc-day ${inPause(d, auto) ? 'pause' : ''} ${d === today ? 'today' : ''}`}><span>{Number(d.slice(8))}</span>
           <span className="pz-dots">{[...new Set(ps.map(p => worldOf(p.part)))].map(w => <i key={w} className={`dot w-${w}`} />)}</span></div> })}</div>

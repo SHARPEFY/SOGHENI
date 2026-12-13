@@ -17,7 +17,7 @@ export function useCapacity(from: string, to: string): CapacityCtx {
     [from, to, today, profile.daily_capacity_min, profile.hijri_offset, useCycle, moods, cycle, prayers, health])
 }
 
-const hrs = (m: number, lang: string) => { const h = m / 60; return (Math.round(h * 2) / 2).toLocaleString(lang === 'ar' ? 'ar' : 'fr') }
+const hrs = (m: number, lang: string) => { const h = m / 60; return (Math.round(h * 2) / 2).toLocaleString(lang === 'ar' ? 'ar' : lang) }
 
 export function BalanceBar({ b }: { b: DayBalance }) {
   const { lang, t } = useApp()

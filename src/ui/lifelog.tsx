@@ -37,7 +37,7 @@ export function LifeLog() {
     <Card title={t('lt2_log')} icon="📜">
       <div className="row between"><Btn kind="ghost" onClick={() => setMk(addMonths(mk, -1))}>‹</Btn><b>{fmtDate(mk + '-01', lang, { month: 'long', year: 'numeric' })}</b><Btn kind="ghost" onClick={() => setMk(addMonths(mk, 1))}>›</Btn></div>
       <div className="log-cal">
-        {[6, 0, 1, 2, 3, 4, 5].map(w => <small key={w} className="muted">{(lang === 'ar' ? 'حنثرخجس' : 'DLMMJVS')[w]}</small>)}
+        {[6, 0, 1, 2, 3, 4, 5].map(w => <small key={w} className="muted">{(lang === 'ar' ? 'حنثرخجس' : lang === 'en' ? 'SMTWTFS' : 'DLMMJVS')[w]}</small>)}
         {Array.from({ length: lead }, (_, i) => <span key={'b' + i} />)}
         {days.map(d => { const n = act[d] || 0; return <button key={d} className={`lc-day ${d === day ? 'sel' : ''} ${d === today ? 'today' : ''} ${inPause(d, pauses) ? 'pause' : ''} ${d > today ? 'future' : ''}`} onClick={() => go({ date: d }, true)}>
           <span>{Number(d.slice(8))}</span><i style={{ opacity: d > today ? 0 : 0.15 + 0.85 * Math.min(1, n / max) }} /></button> })}

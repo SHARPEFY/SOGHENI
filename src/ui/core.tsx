@@ -119,8 +119,8 @@ export function AutoText({ value, onSave, placeholder, rows = 3 }: { value: stri
   return <textarea rows={rows} value={v} placeholder={placeholder} onBlur={flush} onChange={e => { setV(e.target.value); latest.current = e.target.value; deb(e.target.value) }} />
 }
 export function fmtDate(d: string, lang: Lang, opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' }) {
-  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-DZ-u-nu-latn' : 'fr-FR', { ...opts, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
+  return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-DZ-u-nu-latn' : lang === 'en' ? 'en-GB' : 'fr-FR', { ...opts, timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'))
 }
 export function fmtMoney(n: number, cur = 'DZD', lang: Lang = 'ar') {
-  try { return new Intl.NumberFormat(lang === 'ar' ? 'ar-DZ-u-nu-latn' : 'fr-FR', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n) } catch { return `${n} ${cur}` }
+  try { return new Intl.NumberFormat(lang === 'ar' ? 'ar-DZ-u-nu-latn' : lang === 'en' ? 'en-GB' : 'fr-FR', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(n) } catch { return `${n} ${cur}` }
 }

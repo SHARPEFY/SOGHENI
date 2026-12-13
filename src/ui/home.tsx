@@ -1,7 +1,7 @@
 import { PauseCard } from './pauses'
 import { SectionBar, pickTab, type Group } from './sections'
 import { useMemo, useState } from 'react'
-import { HOME_TEMPLATES } from '../content/library'
+import { HOME_TEMPLATES, titleIn } from '../content/library'
 import { RECIPES, UNIT_LABEL, shoppingFromMeals, type Recipe } from '../content/recipes'
 import { occurrencesOn } from '../lib/agenda'
 import { weekDays } from '../lib/dates'
@@ -74,14 +74,14 @@ function HouseRoutine() {
   const events = useRows('item_events')
   const occ = occurrencesOn(nav.date, items, events, today)
   const add = (h: typeof HOME_TEMPLATES[number]) => store.save('items', {
-    kind: 'routine', domain: 'home', icon: h.icon, title: lang === 'fr' ? h.titleFr : h.title, original_date: nav.date, current_date_: nav.date,
+    kind: 'routine', domain: 'home', icon: h.icon, title: titleIn(h, lang), original_date: nav.date, current_date_: nav.date,
     recurrence: { freq: h.freq, interval: 1, ...(h.byweekday ? { byweekday: h.byweekday } : {}) },
   })
   return <div className="grid2">
     <Card title={t('today_routine')} icon="🏡">{occ.length ? <ul className="occs">{occ.map(o => <OccRow key={o.item.id} o={o} day={nav.date} />)}</ul> : <Empty>{t('add_from_templates')}</Empty>}</Card>
     {(['daily', 'weekly', 'monthly'] as const).map(fq => <Card key={fq} title={t('routine_' + fq)} icon="🧹">
       <ul className="simple">{items.filter(i => i.recurrence.freq === fq).map(i => <li key={i.id}>{i.icon} {i.title} <button className="link" onClick={() => store.remove('items', i.id)}>✕</button></li>)}</ul>
-      <div className="chips">{HOME_TEMPLATES.filter(h => h.freq === fq && !items.some(i => i.title === h.title || i.title === h.titleFr)).map(h => <button key={h.title} className="chip" onClick={() => add(h)}>{h.icon} {lang === 'fr' ? h.titleFr : h.title} ＋</button>)}</div>
+      <div className="chips">{HOME_TEMPLATES.filter(h => h.freq === fq && !items.some(i => i.title === h.title || i.title === h.titleFr || i.title === h.titleEn)).map(h => <button key={h.title} className="chip" onClick={() => add(h)}>{h.icon} {titleIn(h, lang)} ＋</button>)}</div>
     </Card>)}
   </div>
 }
@@ -124,7 +124,7 @@ function RecipePicker({ onPick }: { onPick: (ref: string | null, text?: string) 
   const recipes = useRecipes(); const [q, setQ] = useState(''); const [free, setFree] = useState('')
   return <div className="form">
     <input placeholder={t('search')} value={q} onChange={e => setQ(e.target.value)} />
-    <ul className="simple pick">{recipes.filter(r => !q || r.name.includes(q) || r.nameFr.toLowerCase().includes(q.toLowerCase())).map(r => <li key={r.ref} onClick={() => onPick(r.ref)}>{lang === 'fr' ? r.nameFr : r.name} <small className="muted">{r.origin} · {r.minutes}′</small></li>)}</ul>
+    <ul className="simple pick">{recipes.filter(r => !q || r.name.includes(q) || r.nameFr.toLowerCase().includes(q.toLowerCase())).map(r => <li key={r.ref} onClick={() => onPick(r.ref)}>{lang === 'ar' ? r.name : r.nameFr} <small className="muted">{r.origin} · {r.minutes}′</small></li>)}</ul>
     <div className="row"><input value={free} onChange={e => setFree(e.target.value)} placeholder={t('free_meal')} /><Btn onClick={() => onPick(null, free)}>{t('ok')}</Btn></div>
     <Btn kind="ghost" onClick={() => onPick(null)}>{t('clear_slot')}</Btn>
   </div>
@@ -139,7 +139,7 @@ function Recipes() {
   const tags = ['all', ...new Set(recipes.flatMap(r => r.tags))]
   return <div>
     <div className="row"><Chips options={tags} value={tag} onChange={setTag} render={o => t('rt_' + o)} /><Btn kind="primary" onClick={() => setAdd(true)}>＋ {t('add_recipe')}</Btn></div>
-    <div className="grid3">{recipes.filter(r => tag === 'all' || r.tags.includes(tag)).map(r => <Card key={r.ref} onClick={() => setOpen(r as any)} title={lang === 'fr' ? r.nameFr : r.name}>
+    <div className="grid3">{recipes.filter(r => tag === 'all' || r.tags.includes(tag)).map(r => <Card key={r.ref} onClick={() => setOpen(r as any)} title={lang === 'ar' ? r.name : r.nameFr}>
       <small className="muted">{r.origin} · {r.minutes}′ · {r.servings} {t('servings')}</small></Card>)}</div>
     {open && <RecipeView r={open} onClose={() => setOpen(null)} />}
     {add && <RecipeForm onClose={() => setAdd(false)} />}
@@ -149,7 +149,7 @@ function RecipeView({ r, onClose }: { r: Recipe & { ref: string }; onClose: () =
   const { t, lang } = useApp()
   const [n, setN] = useState(r.servings)
   const f = n / r.servings
-  return <Modal title={lang === 'fr' ? r.nameFr : r.name} onClose={onClose}>
+  return <Modal title={lang === 'ar' ? r.name : r.nameFr} onClose={onClose}>
     <p className="muted">{r.origin} · {r.minutes}′</p>
     <div className="row"><span>{t('servings')}</span><input type="number" min={1} className="num" value={n} onChange={e => setN(Number(e.target.value))} /></div>
     <h4>{t('ingredients')}</h4><ul>{r.ing.map((i, k) => <li key={k}>{Math.round(i.q * f * 10) / 10} {UNIT_LABEL[i.u] || i.u} — {i.n}</li>)}</ul>

@@ -1,3 +1,4 @@
+import { LANG_NAMES } from './i18n'
 import { DayLayoutEditor, DomainsPicker } from './onboarding'
 import { useState } from 'react'
 import { occurrencesOn } from '../lib/agenda'
@@ -52,7 +53,7 @@ export function Settings() {
       {layout && <DayLayoutEditor onClose={() => setLayout(false)} />}
     </Card>
     <Card title={t('language_display')} icon="🌐">
-      <Field label={t('language')}><Chips options={['ar', 'fr'] as const} value={lang} onChange={v => setProfile({ language: v })} render={o => o === 'ar' ? 'العربية' : 'Français'} /></Field>
+      <Field label={t('language')}><Chips options={['ar', 'fr', 'en'] as const} value={lang} onChange={v => setProfile({ language: v })} render={o => LANG_NAMES[o]} /></Field>
       <Field label={t('theme')}><Chips options={['auto', 'light', 'dark'] as const} value={profile.theme || 'auto'} onChange={v => setProfile({ theme: v })} render={o => t('th_' + o)} /></Field>
       <Field label={t('timezone')}><select value={profile.timezone} onChange={e => setProfile({ timezone: e.target.value })}>{zones.map(z => <option key={z}>{z}</option>)}</select></Field>
       <label className="check"><input type="checkbox" checked={profile.auto_carry !== false} onChange={e => setProfile({ auto_carry: e.target.checked })} />{t('auto_carry_setting')}</label>
@@ -60,7 +61,7 @@ export function Settings() {
     <LocationCard />
     <Card title={t('sync_status')} icon="☁️">
       <p>{t('sync_' + store.state)} · {t('pending_n', { n: store.pendingCount })}</p>
-      {store.lastSyncedAt && <p className="muted small">{t('last_synced')}: {new Date(store.lastSyncedAt).toLocaleString(lang === 'ar' ? 'ar-DZ' : 'fr-FR')}</p>}
+      {store.lastSyncedAt && <p className="muted small">{t('last_synced')}: {new Date(store.lastSyncedAt).toLocaleString(lang === 'ar' ? 'ar-DZ' : lang === 'en' ? 'en-GB' : 'fr-FR')}</p>}
       {store.lastError && <p className="warn-box small">{store.lastError}</p>}
       <p className="muted small">{store.backend.kind === 'supabase' ? t('backend_cloud') : t('backend_test')}</p>
       <Btn onClick={() => store.sync()}>{t('sync_now')}</Btn>

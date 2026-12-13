@@ -286,7 +286,7 @@ function DayHero({ d, occ, onAdd }: { d: string; occ: Occurrence[]; onAdd: () =>
   return <div className="day-hero">
     <div className="dh-ring" style={{ ['--p' as any]: pct + '%' }}><b>{pct}%</b><small>{t('dh_done', { a: done, b: total })}</small></div>
     <div className="dh-text">
-      {greet && <p className="dh-greet">{t(greet)}{profile.display_name ? '، ' + profile.display_name : ''} 🤍</p>}
+      {greet && <p className="dh-greet">{t(greet)}{profile.display_name ? (document.documentElement.lang === 'ar' ? '، ' : ', ') + profile.display_name : ''} 🤍</p>}
       <p className="small muted">{t(pct >= 80 ? 'dh_msg_great' : pct >= 40 ? 'dh_msg_mid' : d === today && h < 12 ? 'dh_msg_start' : 'dh_msg_gentle')}</p>
       <div className="dh-actions">
         <button onClick={onAdd}>＋ {t('dh_task')}</button>
