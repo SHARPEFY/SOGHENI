@@ -89,11 +89,12 @@ export const WORSHIP_GROUPS: { k: string; icon: string; tabs: Tab[] }[] = [
 export function WorshipScreen() {
   const { t, nav, go } = useApp()
   const tab = ((TABS as readonly string[]).includes(nav.sub || '') ? nav.sub : 'prayers') as Tab
-  const group = WORSHIP_GROUPS.find(g => g.tabs.includes(tab))!
+  const shown = (tab === 'qlog' ? 'qmemo' : tab) as Tab   // the recitation log lives inside «محفوظي»
+  const group = WORSHIP_GROUPS.find(g => g.tabs.includes(shown)) || WORSHIP_GROUPS[0]
   return <div>
     <PauseCard part="worship" />
     <div className="seg">{WORSHIP_GROUPS.map(g => <button key={g.k} className={g === group ? 'on' : ''} onClick={() => g !== group && go({ sub: g.tabs[0], id: undefined }, true)}><span>{g.icon}</span><small>{t('wg_' + g.k)}</small></button>)}</div>
-    {group.tabs.length > 1 && <Chips options={group.tabs} value={tab} onChange={v => go({ sub: v, id: undefined }, true)} render={o => t('w_' + o)} />}
+    {group.tabs.length > 1 && <Chips options={group.tabs} value={shown} onChange={v => go({ sub: v, id: undefined }, true)} render={o => t('w_' + o)} />}
     {group.k === 'quran' && nav.id && /^(plan|read|track):/.test(nav.id) ? <QuranDetail /> : <>
     {tab === 'prayers' && <PrayersTab />}
     {tab === 'fasting' && <FastingTab />}

@@ -64,7 +64,7 @@ export function onThisDay(entries: Row[], today: string, hijriOffset = 0) {
   return { greg: greg.sort(sort), hijri: hijri.sort(sort).filter(e => !greg.includes(e)) }
 }
 
-export const isSealed = (e: Row, today: string) => e.template === 'capsule' && !!e.unlock_on && today < e.unlock_on
+export const isSealed = (e: Row, today: string) => e.template === 'capsule' && !!e.unlock_on && today < e.unlock_on && e.sealed !== false   // a capsule being written stays open until she seals it
 
 /** Threads: every person and #topic with the entries that mention them, newest first. */
 export function threads(entries: Row[], people: Row[]) {
