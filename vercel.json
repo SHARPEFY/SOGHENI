@@ -42,5 +42,18 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "hamssa-navy.vercel.app"
+        }
+      ],
+      "destination": "https://sogheni.vercel.app/:path*",
+      "permanent": true
+    }
   ]
 }
