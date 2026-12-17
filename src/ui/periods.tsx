@@ -3,7 +3,7 @@ import { completionRate, conflicts, occurrencesOn, sumStats, trackerStats } from
 import { addDays, addMonths, monthDays, monthKey, weekDays, weekKey, weekStart, weekday } from '../lib/dates'
 import { AutoText, Btn, Card, Empty, Ring, fmtDate, keyId, useApp, useRows } from './core'
 import { ItemForm, OccRow, challengeProgress } from './items'
-import { FastingTodayCard, HijriBadge, PrayerStrip, QuranTodayCard } from './worship'
+import { FastingTodayCard, PrayerStrip, QuranTodayCard } from './worship'
 import { fastingInfo, toHijri, hijriLabel } from '../lib/hijri'
 import { GratitudeQuick, MoodQuick, WhisperCard, WhisperLine } from './hamasat'
 import { FEELINGS as FEELINGS_LIST } from '../content/library'
@@ -17,6 +17,7 @@ import { balance } from '../lib/capacity'
 import { RamadanDayCard } from './ramadan'
 import { GoalsTodayCard } from './goalmeans'
 import { RoutinesToday } from './routines'
+import { GlassToday } from './glass'
 import { timesForProfile, type PrayerTimes } from '../lib/prayer'
 import { WINDOWS, windowOf, windowStart } from '../lib/anchors'
 import type { Occurrence } from '../lib/agenda'
@@ -157,7 +158,7 @@ function store_person(people: any[], id: string) { const p = people.find(x => x.
 
 // ───────────── DAY ─────────────
 export function DayView() {
-  const { t, lang, nav, go, today, profile, setProfile } = useApp()
+  const { t, nav, go, today, profile, setProfile } = useApp()
   const d = nav.date
   const { items, events } = useAgenda()
   const occ = useMemo(() => occurrencesOn(d, items, events, today, d === today && profile.auto_carry !== false), [items, events, d, today])
@@ -201,9 +202,10 @@ export function DayView() {
   return <div className="period">
     <div className="period-nav">
       <Btn kind="ghost" onClick={() => go({ date: addDays(d, -1) })}>‹</Btn>
-      <h2>{fmtDate(d, lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}{d === today && <small className="tag">{t('today')}</small>}<br /><HijriBadge date={d} /></h2>
+      <h2 className="pn-compact">{d === today ? <small className="tag">{t('today')}</small> : <button className="link small" onClick={() => go({ date: today })}>{t('today')} ↺</button>}</h2>
       <Btn kind="ghost" onClick={() => go({ date: addDays(d, 1) })}>›</Btn>
     </div>
+    <GlassToday d={d} occ={occ} />
     {profile.minimal_mode && d === today && !full ? <div className="grid2">
       <Card title={t('ps_minimal')} icon="🕯️" className="minimal-card"><p className="small">{t('ps_minimal_msg')}</p>
         <div className="row wrap"><Btn onClick={() => setFull(true)}>☀️ {t('ps_full_day')}</Btn><Btn kind="ghost" onClick={() => go({ view: 'log' })}>📜 {t('lt2_log')}</Btn></div></Card>
@@ -212,7 +214,7 @@ export function DayView() {
       <TopThree occ={untimed} day={d} limit={1} />
       <QuranTodayCard date={d} />
     </div> : <div className="grid2">
-      <DayHero d={d} occ={occ} onAdd={() => setAdd(true)} />
+      <DayHero d={d} occ={occ} onAdd={() => setAdd(true)} noGreet />
       <RoutinesToday date={d} />
       {resume && <Card icon="🌱" title={t('return_thread')}><p className="small">{t('return_hint')}</p><ul className="occs"><OccRow o={resume} day={d} /></ul></Card>}
       {d === today && <ChallengeDone />}
@@ -275,7 +277,7 @@ function ChallengeDone() {
 }
 
 /** Top of the day: greeting, both dates, how far the day has gone, quick actions. */
-function DayHero({ d, occ, onAdd }: { d: string; occ: Occurrence[]; onAdd: () => void }) {
+function DayHero({ d, occ, onAdd, noGreet }: { d: string; occ: Occurrence[]; onAdd: () => void; noGreet?: boolean }) {
   const { t, today, profile, go } = useApp()
   const prayers = useRows('prayer_logs', r => r.log_date === d && ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].includes(r.prayer_key) && ['done', 'late'].includes(r.status))
   const done = occ.filter(o => o.status === 'done').length + prayers.length
@@ -286,7 +288,7 @@ function DayHero({ d, occ, onAdd }: { d: string; occ: Occurrence[]; onAdd: () =>
   return <div className="day-hero">
     <div className="dh-ring" style={{ ['--p' as any]: pct + '%' }}><b>{pct}%</b><small>{t('dh_done', { a: done, b: total })}</small></div>
     <div className="dh-text">
-      {greet && <p className="dh-greet">{t(greet)}{profile.display_name ? (document.documentElement.lang === 'ar' ? '، ' : ', ') + profile.display_name : ''} 🤍</p>}
+      {greet && !noGreet && <p className="dh-greet">{t(greet)}{profile.display_name ? (document.documentElement.lang === 'ar' ? '، ' : ', ') + profile.display_name : ''} 🤍</p>}
       <p className="small muted">{t(pct >= 80 ? 'dh_msg_great' : pct >= 40 ? 'dh_msg_mid' : d === today && h < 12 ? 'dh_msg_start' : 'dh_msg_gentle')}</p>
       <div className="dh-actions">
         <button onClick={onAdd}>＋ {t('dh_task')}</button>

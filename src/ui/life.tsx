@@ -1,5 +1,6 @@
 // «حياتي»: one door to every part of life, ordered as a way of living (my Lord → myself → my family → what I give),
 // with today's connections between the parts at the top.
+import { MoreGrid } from './glass'
 import { useMemo } from 'react'
 import { DOMAINS, whisperOfDay } from '../content/library'
 import { addDays, diffDays, weekday } from '../lib/dates'
@@ -105,6 +106,7 @@ export function LifeHub() {
   const { pulse } = usePulse()
   const w = whisperOfDay(today, lang)
   return <div className="life">
+    <MoreGrid />
     <div className="life-head"><h2>{t('life_title')}</h2><p className="muted small">«{w.text}»</p></div>
     <LinksCard />
     <div className="worlds">{WORLDS.map(wd => <section key={wd.k} className={`world w-${wd.k}`}>

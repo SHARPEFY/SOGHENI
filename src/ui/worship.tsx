@@ -1,3 +1,4 @@
+import { WorshipGlance } from './glass'
 import { ItemForm } from './items'
 import { MemoScreen, memoId } from './quran2'
 import { GoalCard, LAYERS, LayerSteps, MeansFields, PlanLog, SurahBoard, rebasePlan, seqKey, useQuranGoals, type Means } from './qplan'
@@ -49,7 +50,7 @@ export function usePrayerTimes(date: string) {
   return computeTimes(date, loc.lat, loc.lng, tzOffset(loc.tz, date), m, profile.asr_factor || 1)
 }
 
-const CYCLE: (string | null)[] = [null, 'done', 'late', 'missed']
+export const CYCLE: (string | null)[] = [null, 'done', 'late', 'missed']
 const ST_MARK: Record<string, string> = { done: '✓', late: '⏰', missed: '✖', excused: '🌙' }
 /** Day page: the five prayers with their times, the next prayer and the sunan — each taps through done / late / missed. */
 export function PrayerStrip({ date }: { date: string }) {
@@ -111,6 +112,7 @@ export function WorshipScreen() {
   const shown = (tab === 'qlog' ? 'qmemo' : tab) as Tab   // the recitation log lives inside «محفوظي»
   const group = WORSHIP_GROUPS.find(g => g.tabs.includes(shown)) || WORSHIP_GROUPS[0]
   return <div>
+    {(!nav.sub || nav.sub === 'prayers') && !nav.id && <WorshipGlance date={nav.date} />}
     <PauseCard part="worship" />
     <div className="seg">{WORSHIP_GROUPS.map(g => <button key={g.k} className={g === group ? 'on' : ''} onClick={() => g !== group && go({ sub: g.tabs[0], id: undefined }, true)}><span>{g.icon}</span><small>{t('wg_' + g.k)}</small></button>)}</div>
     {group.tabs.length > 1 && <Chips options={group.tabs} value={shown} onChange={v => go({ sub: v, id: undefined }, true)} render={o => t('w_' + o)} />}
@@ -501,7 +503,7 @@ export function TrackScreen({ track }: { track: Track }) {
   </div>
 }
 
-function usePlanState(plan: Row | undefined, date: string) {
+export function usePlanState(plan: Row | undefined, date: string) {
   const { m } = useMushaf((plan?.riwaya || 'hafs') as Riwaya)
   const progress = useRows('quran_progress', r => r.plan_id === plan?.id, [plan?.id])
   return useMemo(() => {
@@ -522,7 +524,7 @@ export function PlanSummary({ plan, date }: { plan: Row; date: string }) {
     {s ? <PlanNumbers s={s} /> : <p className="muted">…</p>}
   </Card>
 }
-function rangeText(t: any, m: Mushaf, seq: number[], a: number, b: number) {
+export function rangeText(t: any, m: Mushaf, seq: number[], a: number, b: number) {
   const r = describeRange(m, seq, a, b)
   if (!r) return '—'
   return `${m.surah(r.from.surah).name_ar} ${r.from.ayah} ← ${m.surah(r.to.surah).name_ar} ${r.to.ayah} · ${r.ayahs} ${t('ayahs')} · ${t('page')} ${r.pageFrom}${r.pageTo !== r.pageFrom ? '–' + r.pageTo : ''}`
