@@ -1,4 +1,4 @@
-import { ChallengesScreen, Halos, TravelScreen } from './glass'
+import { ChallengesScreen, DatePick, Halos, TravelScreen } from './glass'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 const FamilyScreen = lazy(() => import('./family').then(m => ({ default: m.FamilyScreen })))
 const GenericDomain = lazy(() => import('./paths').then(m => ({ default: m.GenericDomain })))
@@ -287,6 +287,7 @@ function Shell({ store, uid, testMode, signOut }: { store: Store; uid: string; t
           </>}
         </div>
         <div className="top-actions">
+          <DatePick compact />
           <SyncPill />
           <button className="icon-btn" onClick={() => go({ view: 'settings' })} title={t('settings')}>⚙️</button>
         </div>

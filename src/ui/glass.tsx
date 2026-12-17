@@ -11,6 +11,7 @@ import { describeRange, type Riwaya } from '../lib/quran'
 import { ADHKAR } from '../content/adhkar'
 import { toHijri, hijriLabel } from '../lib/hijri'
 import { monthKey } from '../lib/dates'
+import { forecast, weatherIcon, weatherTip, type Forecast } from '../lib/weather'
 import type { Occurrence } from '../lib/agenda'
 
 const FARD5 = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const
@@ -45,7 +46,7 @@ function dateLine(date: string, lang: 'ar' | 'fr' | 'en', offset: number) {
 export function GlassToday({ d, occ }: { d: string; occ: Occurrence[] }) {
   const { t, lang, profile, go, today } = useApp()
   const logs = useRows('prayer_logs', r => r.log_date === d && (FARD5 as readonly string[]).includes(r.prayer_key) && ['done', 'late'].includes(r.status), [d])
-  const { next } = useNextPrayer(d)
+  const { next, times } = useNextPrayer(d)
   const h = new Date().getHours()
   const greet = h < 12 ? 'gl_greet_morning' : 'gl_greet_evening'
   const name = profile.display_name ? (lang === 'ar' ? ' يا ' : ' ') + profile.display_name : ''
@@ -63,6 +64,7 @@ export function GlassToday({ d, occ }: { d: string; occ: Occurrence[] }) {
       </button>
     </div>
     <div className="gh-periods">
+      <DatePick />
       <button className="glass chip-g" onClick={() => go({ view: 'week' })}>{t('nav_week')}</button>
       <button className="glass chip-g" onClick={() => go({ view: 'month' })}>{t('nav_month')}</button>
       <button className="glass chip-g" onClick={() => go({ view: 'year' })}>{t('gl_year')}</button>
@@ -70,13 +72,17 @@ export function GlassToday({ d, occ }: { d: string; occ: Occurrence[] }) {
 
     <button className="glass-deep gh-prayer" onClick={() => go({ domain: 'worship', sub: 'prayers' })}>
       <div>
-        <p className="gd-soft">{t('next_prayer')}</p>
+        <p className="gd-soft">{d === today ? t('next_prayer') : t('gl_prayer_times_of_day')}</p>
         {next ? <><p className="gd-big">{t('pr_' + next.k)} <span dir="ltr">{next.at}</span></p>
           <p className="gd-soft">{t('in_time', { h: Math.floor(next.mins / 60), m: next.mins % 60 })}</p></>
+          : d !== today && times ? <><p className="gd-big gd-mid">{t('pr_fajr')} <span dir="ltr">{(times as any).fajr}</span> · {t('pr_maghrib')} <span dir="ltr">{(times as any).maghrib}</span></p>
+            <p className="gd-soft">{t('pr_dhuhr')} <span dir="ltr">{(times as any).dhuhr}</span> · {t('pr_asr')} <span dir="ltr">{(times as any).asr}</span> · {t('pr_isha')} <span dir="ltr">{(times as any).isha}</span></p></>
           : <p className="gd-big gd-mid">{profile.prayer_location ? t('gl_prayers_done_day') : t('set_prayer_location')}</p>}
       </div>
       <div className="ring-g" style={{ ['--p' as any]: (prayed / 5) * 100 + '%' }}><div><b>{prayed}/5</b><small>{t('gl_prayers')}</small></div></div>
     </button>
+
+    <WeatherCard d={d} />
 
     <div className="g-grid">
       <WirdTile d={d} />
@@ -140,7 +146,7 @@ export function WorshipGlance({ date }: { date: string }) {
     <div className="gh-head"><div>
       <p className="gh-date">{hijriLabel(toHijri(date, Number(profile.hijri_offset || 0)), lang)}</p>
       <h1 className="gh-title">{t('gl_worship')}</h1>
-    </div></div>
+    </div><DatePick compact /></div>
     <PrayerCircles date={date} />
     <WirdCard date={date} />
     <div className="g-grid">
@@ -295,7 +301,8 @@ export function ChallengesScreen() {
   const items = useRows('items', i => !!i.challenge_days && !i.deleted_at)
   const events = useRows('item_events')
   const [form, setForm] = useState<any>(null)
-  const start = (days: number, title = '') => setForm({ kind: 'habit', domain: 'habits', title, challenge_days: days, current_date_: nav.date, original_date: nav.date, recurrence: { freq: 'daily', interval: 1 } })
+  const [from, setFrom] = useState(nav.date)
+  const start = (days: number, title = '') => setForm({ kind: 'habit', domain: 'habits', title, challenge_days: days, current_date_: from, original_date: from, recurrence: { freq: 'daily', interval: 1 } })
   const active = items.filter(i => !i.challenge_resolved)
   const past = items.filter(i => i.challenge_resolved)
   return <div className="grid2">
@@ -305,7 +312,8 @@ export function ChallengesScreen() {
           <div className="bar"><i style={{ width: pct + '%' }} /></div></div> }) : <Empty>{t('gl_challenges_empty')}</Empty>}
     </Card>
     <Card title={t('gl_start_challenge')} icon="✨">
-      <div className="chips">{[7, 21, 30, 40, 100].map(n => <button key={n} className="chip" onClick={() => start(n)}>{t('gl_n_days', { n })}</button>)}</div>
+      <label className="small">{t('gl_start_on')} <input type="date" value={from} onChange={e => e.target.value && setFrom(e.target.value)} /></label>
+      <div className="chips mt">{[7, 21, 30, 40, 100].map(n => <button key={n} className="chip" onClick={() => start(n)}>{t('gl_n_days', { n })}</button>)}</div>
       <p className="muted small">{t('gl_challenge_hint')}</p>
     </Card>
     {past.length > 0 && <Card title={t('gl_challenges_past')} icon="🗂️">
@@ -357,4 +365,67 @@ function TripCard({ p }: { p: any }) {
     <div className="row"><input value={n} onChange={e => setN(e.target.value)} placeholder={t('gl_add_step')} />
       <Btn onClick={() => { if (n.trim()) { store.save('items', { kind: 'task', domain: 'travel', parent_id: p.id, title: n.trim() }); setN('') } }}>＋</Btn></div>
   </Card>
+}
+
+/* ───────────────────────── date picker (every screen) ───────────────────────── */
+
+/** A date chip that opens the phone's own calendar; the chosen date drives every section (prayers, wird, tasks, diary…). */
+export function DatePick({ compact }: { compact?: boolean }) {
+  const { t, lang, nav, go, today } = useApp()
+  const loc = lang === 'ar' ? 'ar-DZ-u-nu-latn' : lang === 'en' ? 'en-GB' : 'fr-FR'
+  const label = nav.date === today ? (compact ? '' : t('today')) : new Date(nav.date + 'T12:00:00').toLocaleDateString(loc, compact ? { day: 'numeric', month: 'numeric' } : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  return <span className="date-pick">
+    <label className={`glass chip-g dp-chip ${nav.date !== today ? 'other' : ''}`}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>
+      {label && <span>{label}</span>}
+      <input type="date" value={nav.date} aria-label={t('gl_pick_date')} onChange={e => e.target.value && go({ date: e.target.value })} />
+    </label>
+    {nav.date !== today && !compact && <button className="glass chip-g" onClick={() => go({ date: today })} aria-label={t('gl_back_today')}>↺ {t('today')}</button>}
+  </span>
+}
+
+/* ───────────────────────── weather ───────────────────────── */
+
+export function WeatherCard({ d }: { d: string }) {
+  const { t, lang, profile, go, today } = useApp()
+  const loc = profile.prayer_location as { lat: number; lng: number; name?: string } | undefined
+  const [f, setF] = useState<Forecast | null | 'err'>(null)
+  useEffect(() => { let on = true; if (loc) forecast(loc.lat, loc.lng).then(x => on && setF(x || 'err')); return () => { on = false } }, [loc?.lat, loc?.lng])
+  const dl = lang === 'ar' ? 'ar-DZ-u-nu-latn' : lang === 'en' ? 'en-GB' : 'fr-FR'
+  if (!loc) return <button className="glass g-card wx wx-empty" onClick={() => go({ domain: 'worship', sub: 'settings' })}>
+    <span className="wx-big-ic">🌤️</span><span><b>{t('gl_weather')}</b><small>{t('gl_weather_need_city')}</small></span></button>
+  if (f === null) return <div className="glass g-card wx"><p className="muted small">{t('gl_weather')} …</p></div>
+  if (f === 'err') return <div className="glass g-card wx"><p className="muted small">🌥️ {t('gl_weather_off')}</p></div>
+  const day = f.days.find(x => x.d === d)
+  if (!day) return <div className="glass g-card wx"><p className="muted small">🗓️ {t('gl_weather_range')}</p></div>
+  const isToday = d === today
+  const nowH = new Date().getHours()
+  const hours = f.hours.filter(h => h.t.startsWith(d) && (!isToday || Number(h.t.slice(11, 13)) >= nowH)).filter((_, i) => i % (isToday ? 1 : 3) === 0).slice(0, 8)
+  const main = isToday ? { c: f.now.c, code: f.now.code } : { c: day.max, code: day.code }
+  const w = weatherIcon(main.code)
+  const tip = weatherTip(day)
+  const week = f.days.filter(x => x.d >= today).slice(0, 7)
+  return <div className={`glass g-card wx ${isToday && !f.now.day ? 'night' : ''}`}>
+    <div className="wx-top">
+      <div>
+        <p className="gh-date">📍 {loc.name || t('gl_my_city')}</p>
+        <p className="wx-temp">{main.c}°<span className="wx-cond">{t(w.key)}</span></p>
+        <p className="small wx-sub">↑ {day.max}° · ↓ {day.min}°{isToday ? ` · ${t('gl_feels')} ${f.now.feels}°` : ''}</p>
+      </div>
+      <span className="wx-big-ic" aria-hidden="true">{isToday && !f.now.day && main.code <= 2 ? '🌙' : w.icon}</span>
+    </div>
+    <div className="wx-facts">
+      {isToday && <span>💧 {f.now.hum}%</span>}
+      {isToday && <span>🍃 {f.now.wind} km/h</span>}
+      <span>☔ {day.rain}%</span>
+      <span>🌅 <b dir="ltr">{day.rise}</b></span>
+      <span>🌇 <b dir="ltr">{day.set}</b></span>
+      {day.uv > 0 && <span>☀️ UV {day.uv}</span>}
+    </div>
+    {hours.length > 0 && <div className="wx-hours">{hours.map(h => <span key={h.t}><small dir="ltr">{h.t.slice(11, 16)}</small><i aria-hidden="true">{weatherIcon(h.code).icon}</i><b>{h.c}°</b></span>)}</div>}
+    {tip && <p className="wx-tip">{t(tip)}</p>}
+    <div className="wx-week">{week.map(x => <button key={x.d} className={x.d === d ? 'on' : ''} onClick={() => go({ date: x.d })}>
+      <small>{x.d === today ? t('today') : new Date(x.d + 'T12:00:00').toLocaleDateString(dl, { weekday: 'short' })}</small>
+      <i aria-hidden="true">{weatherIcon(x.code).icon}</i><b>{x.max}°</b><small>{x.min}°</small></button>)}</div>
+  </div>
 }
