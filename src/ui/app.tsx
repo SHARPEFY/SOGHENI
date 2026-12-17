@@ -1,4 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { ChallengesScreen, Halos, TravelScreen } from './glass'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 const FamilyScreen = lazy(() => import('./family').then(m => ({ default: m.FamilyScreen })))
 const GenericDomain = lazy(() => import('./paths').then(m => ({ default: m.GenericDomain })))
 const YearView = lazy(() => import('./balance').then(m => ({ default: m.YearView })))
@@ -270,7 +271,8 @@ function Shell({ store, uid, testMode, signOut }: { store: Store; uid: string; t
   const part = wk ? WORLDS.find(w => w.k === wk)!.parts.find(p => p.domain === nav.domain && (!p.sub || p.sub === nav.sub)) || WORLDS.find(w => w.k === wk)!.parts.find(p => p.domain === nav.domain) : null
   const crumbPart = nav.domain === 'tag' ? '🕸️ ' + String(nav.sub || '').replace(/_/g, ' ') : nav.domain && WORLDS.some(w => w.k === nav.domain) ? t('wl_' + nav.domain) : part ? part.icon + ' ' + t('wp_' + part.k) : nav.domain ? (DOMAINS.find(d => d.k === nav.domain)?.icon || '') + ' ' + t('d_' + nav.domain) : ''
   return <AppCtx.Provider value={ctx}>
-    <div className="app">
+    <div className="app glass-ui">
+      <Halos variant={nav.domain === 'worship' ? 'worship' : 'home'} />
       <header className="top">
         <div className="crumbs">
           {(nav.domain || ['life', 'log', 'agenda', 'tracker', 'inbox', 'settings', 'trash'].includes(nav.view)) && <button className="back" onClick={() => history.length > 1 ? history.back() : go({ domain: undefined })} aria-label={t('back')}>{lang === 'ar' ? '→' : '←'}</button>}
@@ -298,10 +300,20 @@ function Shell({ store, uid, testMode, signOut }: { store: Store; uid: string; t
           nav.view === 'trash' ? <Trash /> : <DayView />}
       </Suspense></main>
       {!showOnboarding && <QuickAdd />}
-      <nav className="bottom">
-        {([['day', '◎', 'today'], ['week', '📅', 'nav_week'], ['month', '🗓️', 'nav_month']] as const).map(([vw, ic, lb]) => <button key={vw} className={nav.view === vw && !nav.domain ? 'on' : ''} onClick={() => go({ view: vw, date: vw === 'day' ? (nav.view === 'day' && !nav.domain ? today : nav.date) : nav.date })}>
-          <span>{ic}</span><small>{t(lb)}</small></button>)}
-        <button className={`life-btn ${['life', 'log', 'tracker', 'agenda', 'inbox'].includes(nav.view) || nav.domain ? 'on' : ''}`} onClick={() => go({ view: 'life', domain: undefined })}><span>🌿</span><small>{t('nav_life')}</small></button>
+      <nav className="bottom glass" aria-label={t('gl_nav')}>
+        {(() => {
+          const journal = nav.domain === 'hamasat' && nav.sub === 'journal'
+          const tabs: { k: string; on: boolean; go: () => void; path: ReactNode; tint?: string }[] = [
+            { k: 'gl_tab_day', on: !nav.domain && nav.view === 'day', go: () => go({ view: 'day', domain: undefined, sub: undefined, id: undefined, date: today }), path: <><path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" /></> },
+            { k: 'gl_tab_worship', on: nav.domain === 'worship', tint: 'bordeaux', go: () => go({ view: 'day', domain: 'worship', sub: undefined, id: undefined }), path: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /> },
+            { k: 'gl_tab_year', on: !nav.domain && ['year', 'month', 'week'].includes(nav.view), go: () => go({ view: 'year', domain: undefined, sub: undefined, id: undefined }), path: <><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
+            { k: 'gl_tab_journal', on: journal, go: () => go({ view: 'day', domain: 'hamasat', sub: 'journal', id: undefined }), path: <><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z" /><path d="M6 3v18M10 8h5M10 12h5" /></> },
+            { k: 'gl_tab_more', on: (!!nav.domain && nav.domain !== 'worship' && !journal) || ['life', 'log', 'tracker', 'agenda', 'inbox'].includes(nav.view), go: () => go({ view: 'life', domain: undefined, sub: undefined, id: undefined }), path: <><rect x="4" y="4" width="6" height="6" rx="2" /><rect x="14" y="4" width="6" height="6" rx="2" /><rect x="4" y="14" width="6" height="6" rx="2" /><rect x="14" y="14" width="6" height="6" rx="2" /></> },
+          ]
+          return tabs.map(x => <button key={x.k} className={`${x.on ? 'on' : ''} ${x.tint ? 't-' + x.tint : ''}`} aria-label={t(x.k)} aria-current={x.on ? 'page' : undefined} onClick={x.go}>
+            <span className="nb-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{x.path}</svg></span>
+            <small>{t(x.k)}</small></button>)
+        })()}
       </nav>
       {toastMsg && <div className="toast">{toastMsg.m}{toastMsg.undo && <button className="toast-undo" onClick={() => { toastMsg.undo!(); setToastMsg(null) }}>{t('undo')}</button>}</div>}
     </div>
@@ -325,6 +337,8 @@ function DomainRouter({ domain }: { domain: string }) {
     case 'pauses': return <PausesScreen />
     case 'money': return <MoneyScreen />
     case 'habits': return <GenericDomain domain={domain} />
+    case 'challenges': return <ChallengesScreen />
+    case 'travel': return <TravelScreen />
     default: return <DayView />
   }
 }

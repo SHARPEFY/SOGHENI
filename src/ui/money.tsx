@@ -17,7 +17,7 @@ const GROUPS: Group[] = [
   { k: 'commit', icon: '📅', tabs: ['bills', 'debts'] }, { k: 'plan', icon: '🎯', tabs: ['budget', 'savings'] },
   { k: 'zakat', icon: '🤲', tabs: ['zakat', 'fitr', 'sadaqat'] },
 ]
-function useMoney() {
+export function useMoney() {
   const { profile } = useApp()
   const accounts = useRecs('account', a => !a.archived)
   const txs = useRows('transactions', x => !x.deleted_at)
