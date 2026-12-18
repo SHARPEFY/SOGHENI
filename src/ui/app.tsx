@@ -1,4 +1,5 @@
 import { ChallengesScreen, DatePick, Halos, TravelScreen } from './glass'
+import { Insights } from './insights'
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 const FamilyScreen = lazy(() => import('./family').then(m => ({ default: m.FamilyScreen })))
 const GenericDomain = lazy(() => import('./paths').then(m => ({ default: m.GenericDomain })))
@@ -50,7 +51,7 @@ import { getConfig, supabase } from '../lib/sb'
 // ───────────── routing (hash) ─────────────
 function parseHash(today: string): Nav {
   const p = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent)
-  const view = (['life', 'log', 'year', 'month', 'week', 'day', 'agenda', 'tracker', 'inbox', 'settings', 'trash'].includes(p[0]) ? p[0] : 'day') as Nav['view']
+  const view = (['life', 'log', 'year', 'month', 'week', 'day', 'agenda', 'tracker', 'insights', 'inbox', 'settings', 'trash'].includes(p[0]) ? p[0] : 'day') as Nav['view']
   return { view, date: /^\d{4}-\d{2}-\d{2}$/.test(p[1] || '') ? p[1] : today, domain: p[2] || undefined, sub: p[3] || undefined, id: p[4] || undefined }
 }
 function toHash(n: Nav) { return '#/' + [n.view, n.date, n.domain, n.sub, n.id].filter((x, i, a) => x !== undefined || a.slice(i).some(Boolean)).map(x => encodeURIComponent(x || '')).join('/') }
@@ -275,7 +276,7 @@ function Shell({ store, uid, testMode, signOut }: { store: Store; uid: string; t
       <Halos variant={nav.domain === 'worship' ? 'worship' : 'home'} />
       <header className="top">
         <div className="crumbs">
-          {(nav.domain || ['life', 'log', 'agenda', 'tracker', 'inbox', 'settings', 'trash'].includes(nav.view)) && <button className="back" onClick={() => history.length > 1 ? history.back() : go({ domain: undefined })} aria-label={t('back')}>{lang === 'ar' ? '→' : '←'}</button>}
+          {(nav.domain || ['life', 'log', 'agenda', 'tracker', 'insights', 'inbox', 'settings', 'trash'].includes(nav.view)) && <button className="back" onClick={() => history.length > 1 ? history.back() : go({ domain: undefined })} aria-label={t('back')}>{lang === 'ar' ? '→' : '←'}</button>}
           {nav.domain ? <>
             <button className="crumb" onClick={() => go({ view: 'life', domain: undefined })}>🌿 {t('nav_life')}</button>
             {wk && wk !== nav.domain && WORLDS.find(w => w.k === wk)!.parts.length > 1 && <>›<button className="crumb" onClick={() => go({ view: 'life', domain: wk })}>{t('wl_' + wk)}</button></>}
@@ -297,7 +298,7 @@ function Shell({ store, uid, testMode, signOut }: { store: Store; uid: string; t
       <main className="main"><Suspense fallback={<p className="muted center">…</p>}>
         {showOnboarding ? <Onboarding onDone={() => { setObClosed(true); go({ view: 'day', date: today }) }} /> : nav.domain ? <DomainRouter domain={nav.domain} /> :
           nav.view === 'life' ? <LifeHub /> : nav.view === 'log' ? <LifeLog /> : nav.view === 'year' ? <YearView /> : nav.view === 'month' ? <MonthView /> : nav.view === 'week' ? <WeekView /> : nav.view === 'agenda' ? <AgendaAll /> :
-          nav.view === 'tracker' ? <Tracker /> : nav.view === 'inbox' ? <Inbox /> : nav.view === 'settings' ? <><Settings /><p className="center"><button className="link" onClick={() => go({ view: 'trash' })}>🗑️ {t('trash')}</button></p></> :
+          nav.view === 'tracker' ? <Tracker /> : nav.view === 'insights' ? <Insights /> : nav.view === 'inbox' ? <Inbox /> : nav.view === 'settings' ? <><Settings /><p className="center"><button className="link" onClick={() => go({ view: 'trash' })}>🗑️ {t('trash')}</button></p></> :
           nav.view === 'trash' ? <Trash /> : <DayView />}
       </Suspense></main>
       {!showOnboarding && <QuickAdd />}
@@ -309,7 +310,7 @@ function Shell({ store, uid, testMode, signOut }: { store: Store; uid: string; t
             { k: 'gl_tab_worship', on: nav.domain === 'worship', tint: 'bordeaux', go: () => go({ view: 'day', domain: 'worship', sub: undefined, id: undefined }), path: <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /> },
             { k: 'gl_tab_year', on: !nav.domain && ['year', 'month', 'week'].includes(nav.view), go: () => go({ view: 'year', domain: undefined, sub: undefined, id: undefined }), path: <><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
             { k: 'gl_tab_journal', on: journal, go: () => go({ view: 'day', domain: 'hamasat', sub: 'journal', id: undefined }), path: <><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z" /><path d="M6 3v18M10 8h5M10 12h5" /></> },
-            { k: 'gl_tab_more', on: (!!nav.domain && nav.domain !== 'worship' && !journal) || ['life', 'log', 'tracker', 'agenda', 'inbox'].includes(nav.view), go: () => go({ view: 'life', domain: undefined, sub: undefined, id: undefined }), path: <><rect x="4" y="4" width="6" height="6" rx="2" /><rect x="14" y="4" width="6" height="6" rx="2" /><rect x="4" y="14" width="6" height="6" rx="2" /><rect x="14" y="14" width="6" height="6" rx="2" /></> },
+            { k: 'gl_tab_more', on: (!!nav.domain && nav.domain !== 'worship' && !journal) || ['life', 'log', 'tracker', 'agenda', 'inbox', 'insights'].includes(nav.view), go: () => go({ view: 'life', domain: undefined, sub: undefined, id: undefined }), path: <><rect x="4" y="4" width="6" height="6" rx="2" /><rect x="14" y="4" width="6" height="6" rx="2" /><rect x="4" y="14" width="6" height="6" rx="2" /><rect x="14" y="14" width="6" height="6" rx="2" /></> },
           ]
           return tabs.map(x => <button key={x.k} className={`${x.on ? 'on' : ''} ${x.tint ? 't-' + x.tint : ''}`} aria-label={t(x.k)} aria-current={x.on ? 'page' : undefined} onClick={x.go}>
             <span className="nb-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{x.path}</svg></span>

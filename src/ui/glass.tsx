@@ -76,6 +76,7 @@ export function GlassToday({ d, occ }: { d: string; occ: Occurrence[] }) {
       <button className="glass chip-g" onClick={() => go({ view: 'week' })}>{t('nav_week')}</button>
       <button className="glass chip-g" onClick={() => go({ view: 'month' })}>{t('nav_month')}</button>
       <button className="glass chip-g" onClick={() => go({ view: 'year' })}>{t('gl_year')}</button>
+      <button className="glass chip-g" onClick={() => go({ view: 'insights', domain: undefined })}>📊 {t('in_title')}</button>
     </div>
 
     <button className="glass-deep gh-prayer" onClick={() => go({ domain: 'worship', sub: 'prayers' })}>
@@ -300,6 +301,7 @@ function AdhkarStrip({ date }: { date: string }) {
 /* ───────────────────────── «المزيد» ───────────────────────── */
 
 const MORE: { k: string; color: string; icon: string; go: Record<string, any> }[] = [
+  { k: 'insights', color: 'bordeaux', icon: '📊', go: { view: 'insights', domain: undefined } },
   { k: 'goals', color: 'caramel', icon: '🎯', go: { domain: 'paths', sub: 'goals' } },
   { k: 'habits', color: 'fuchsia', icon: '🔁', go: { domain: 'habits' } },
   { k: 'challenges', color: 'fuchsia', icon: '🏆', go: { domain: 'challenges' } },
@@ -311,7 +313,7 @@ export function MoreGrid() {
   const { t, go } = useApp()
   return <section className="more-g">
     <h1 className="gh-title">{t('gl_more')}</h1>
-    <div className="g-grid">{MORE.map(x => <button key={x.k} className={`glass g-tile c-${x.color}`} onClick={() => go({ view: 'day', ...x.go, id: undefined })}>
+    <div className="g-grid">{MORE.map(x => <button key={x.k} className={`glass g-tile c-${x.color}`} onClick={() => go({ view: 'day', ...x.go, sub: x.go.sub, id: undefined })}>
       <span className="g-ic emoji">{x.icon}</span><b>{t('gl_m_' + x.k)}</b><small>{t('gl_m_' + x.k + '_sub')}</small></button>)}</div>
     <div className="gh-periods">
       <button className="glass chip-g" onClick={() => go({ view: 'year', domain: undefined })}>{t('gl_year')}</button>
