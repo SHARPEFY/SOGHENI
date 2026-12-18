@@ -114,7 +114,8 @@ export function useRestoreList(): { icon: string; t: string }[] {
   return profile.restore_list || RESTORE_STARTERS.map(([icon, k]) => ({ icon, t: t(k) }))
 }
 function RestorePart() {
-  const { t, today, lang, profile, setProfile, toast } = useApp()
+  const { t, nav, lang, profile, setProfile, toast } = useApp()
+  const today = nav.date // the day chosen with the date picker
   const list = useRestoreList()
   const save = useSaveRec()
   const done = useRecs('restore').sort((a, b) => String(b.current_date_).localeCompare(String(a.current_date_)))

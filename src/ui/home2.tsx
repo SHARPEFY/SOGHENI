@@ -14,7 +14,8 @@ const ZONE_TEMPLATES: [string, string, number, number][] = [ // key, icon, caden
 ]
 
 export function Zones() {
-  const { t, today, lang, toast, store } = useApp()
+  const { t, nav, lang, toast, store } = useApp()
+  const today = nav.date // the day chosen with the date picker
   const zones = useRecs('zone'), log = useRecs('clean')
   const people = useRows('people')
   const save = useSaveRec()

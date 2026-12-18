@@ -283,8 +283,46 @@ export function FastingTodayCard({ date, quiet = false }: { date: string; quiet?
     {date <= today ? <FastLogger date={date} /> : <p>{t('fast_plan_tip')}</p>}
   </Card>
 }
+/** Log several past fasting days at once (for example qada days already made up). */
+function FastBatch() {
+  const { t, store, today, profile, toast } = useApp()
+  const off = Number(profile.hijri_offset || 0)
+  const [open, setOpen] = useState(false)
+  const [from, setFrom] = useState(addDays(today, -7))
+  const [to, setTo] = useState(addDays(today, -1))
+  const [type, setType] = useState<string>('qada')
+  const [only, setOnly] = useState<'all' | 'mon_thu'>('all')
+  const logs = useRows('prayer_logs', r => r.prayer_key === 'fast')
+  const days = useMemo(() => {
+    if (!from || !to || from > to) return [] as string[]
+    const out: string[] = []
+    for (let d = from, n = 0; d <= to && n < 400; d = addDays(d, 1), n++) {
+      if (fastingInfo(d, off).some(r => r.kind === 'forbidden')) continue
+      const wd = new Date(d + 'T12:00:00').getDay()
+      if (only === 'mon_thu' && wd !== 1 && wd !== 4) continue
+      out.push(d)
+    }
+    return out
+  }, [from, to, only, off])
+  const fresh = days.filter(d => !logs.some(l => l.log_date === d && !l.deleted_at))
+  const save = async () => {
+    for (const d of fresh) await store.save('prayer_logs', { id: keyId('prayer', d, 'fast'), log_date: d, prayer_key: 'fast', status: 'done', fast_type: type, deleted_at: null })
+    toast(t('fast_batch_done', { n: fresh.length })); celebrate('small'); setOpen(false)
+  }
+  return <Card title={t('fast_batch_title')} icon="🗓️">
+    {!open ? <><p className="muted small">{t('fast_batch_hint')}</p><Btn onClick={() => setOpen(true)}>＋ {t('fast_batch_btn')}</Btn></> : <div className="form">
+      <div className="row"><Field label={t('gl_from')}><input type="date" value={from} max={today} onChange={e => setFrom(e.target.value)} /></Field>
+        <Field label={t('gl_to')}><input type="date" value={to} max={today} onChange={e => setTo(e.target.value)} /></Field></div>
+      <Chips options={FAST_TYPES} value={type as any} onChange={v => setType(v)} render={o => t('ft_' + o)} />
+      <Chips options={['all', 'mon_thu'] as const} value={only} onChange={v => setOnly(v)} render={o => t('fast_only_' + o)} />
+      <p className="small">{from > to ? t('fast_batch_order') : t('fast_batch_count', { n: fresh.length, s: days.length - fresh.length })}</p>
+      <div className="row"><Btn kind="primary" disabled={!fresh.length} onClick={save}>{t('fast_batch_save', { n: fresh.length })}</Btn><Btn kind="ghost" onClick={() => setOpen(false)}>{t('cancel')}</Btn></div>
+    </div>}
+  </Card>
+}
+
 function FastingTab() {
-  const { t, lang, nav, today, profile, setProfile } = useApp()
+  const { t, lang, nav, today, profile, setProfile, go } = useApp()
   const off = Number(profile.hijri_offset || 0)
   const logs = useRows('prayer_logs', r => r.prayer_key === 'fast')
   const q = qadaBalance(logs as any, off, Number(profile.qada_carry || 0))
@@ -297,11 +335,22 @@ function FastingTab() {
   return <div className="grid2">
     <FastPlanner key={nav.date} date={nav.date} />
     <Card title={`${t('fasting')} — ${fmtDate(nav.date, lang, { weekday: 'long', day: 'numeric', month: 'long' })}`} icon="🌙">
+      <div className="fast-date">
+        <button className="chip-g glass" onClick={() => go({ date: addDays(nav.date, -1) })} aria-label={t('prev_day')}>›</button>
+        <label className="fd-input"><span>{t('fast_which_day')}</span><input type="date" value={nav.date} max={addDays(today, 365)} onChange={e => e.target.value && go({ date: e.target.value })} /></label>
+        <button className="chip-g glass" onClick={() => go({ date: addDays(nav.date, 1) })} aria-label={t('next_day')}>‹</button>
+      </div>
+      <div className="chips">
+        <button className={`chip ${nav.date === today ? 'on' : ''}`} onClick={() => go({ date: today })}>{t('today')}</button>
+        <button className={`chip ${nav.date === addDays(today, -1) ? 'on' : ''}`} onClick={() => go({ date: addDays(today, -1) })}>{t('yesterday')}</button>
+        <button className={`chip ${nav.date === addDays(today, -2) ? 'on' : ''}`} onClick={() => go({ date: addDays(today, -2) })}>{t('fast_2days_ago')}</button>
+      </div>
       <p><HijriBadge date={nav.date} /></p>
       <div className="chips">{fastingInfo(nav.date, off).map(r => <span key={r.key} className={`chip fast-${r.kind}`} title={r.ref}>{t('fr_' + r.key)}</span>)}</div>
       {nav.date <= today ? <FastLogger date={nav.date} /> : <p>{t('fast_plan_tip')}</p>}
     </Card>
 
+    <FastBatch />
     <Card title={t('qada')} icon="📿">
       <div className="row around"><div className="stat"><b>{q.owed}</b><small>{t('qada_owed')}</small></div><div className="stat"><b>{q.made}</b><small>{t('qada_made')}</small></div><div className="stat"><b className={q.remaining ? 'warn' : 'pos'}>{q.remaining}</b><small>{t('remaining')}</small></div></div>
       <Field label={t('qada_carry')}><input type="number" min={0} className="num" value={profile.qada_carry || 0} onChange={e => setProfile({ qada_carry: Math.max(0, Number(e.target.value)) })} /></Field>
@@ -313,7 +362,7 @@ function FastingTab() {
       <p className="muted small">{t('fast_weekly_note')}</p>
     </Card>
     {ramadanDays.length > 0 && <Card title={`${t('fr_ramadan')} ${toHijri(ramadanDays[0], off)?.y}`} icon="🌙">
-      <div className="ramadan-grid">{ramadanDays.map((d, i) => { const l = logs.find(x => x.log_date === d); return <span key={d} className={`rd ${l?.status || ''} ${d === today ? 'today' : ''}`} title={d}>{i + 1}</span> })}</div>
+      <div className="ramadan-grid">{ramadanDays.map((d, i) => { const l = logs.find(x => x.log_date === d); return <button key={d} className={`rd ${l?.status || ''} ${d === today ? 'today' : ''} ${d === nav.date ? 'sel' : ''}`} title={d} onClick={() => go({ date: d })}>{i + 1}</button> })}</div>
       <p className="muted small">{t('ramadan_legend')}</p>
     </Card>}
     <Card title={t('fasting_this_month')} icon="📈"><p>{t('n_fast_days', { n: monthDone })}</p></Card>

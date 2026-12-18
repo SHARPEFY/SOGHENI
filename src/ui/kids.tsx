@@ -106,7 +106,8 @@ function Timetable({ k }: { k: Row }) {
 }
 
 function Growth({ k }: { k: Row }) {
-  const { t, today, lang, store } = useApp()
+  const { t, nav, lang, store } = useApp()
+  const today = nav.date // the day chosen with the date picker
   const save = useSaveRec()
   const measures = useRecs('measure', r => r.person_id === k.id, [k.id]).sort((a, b) => String(a.current_date_).localeCompare(String(b.current_date_)))
   const firsts = useRecs('milestone', r => r.person_id === k.id, [k.id]).sort((a, b) => String(b.current_date_).localeCompare(String(a.current_date_)))
@@ -213,7 +214,8 @@ function KidHifzPlans({ k }: { k: Row }) {
 const KID_PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']
 const KID_LESSONS = Array.from({ length: 14 }, (_, i) => 'kl_' + (i + 1))
 function KidDeen({ k }: { k: Row }) {
-  const { t, today, store, toast, lang } = useApp()
+  const { t, nav, store, toast, lang } = useApp()
+  const today = nav.date // the day chosen with the date picker
   const save = useSaveRec()
   const age = ageOf(k.birth, today)
   const logs = useRecs('kprayer', r => r.person_id === k.id, [k.id])
