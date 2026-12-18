@@ -1,4 +1,5 @@
 import { WorshipGlance } from './glass'
+import { celebrate } from './motion'
 import { ItemForm } from './items'
 import { MemoScreen, memoId } from './quran2'
 import { GoalCard, LAYERS, LayerSteps, MeansFields, PlanLog, SurahBoard, rebasePlan, seqKey, useQuranGoals, type Means } from './qplan'
@@ -66,6 +67,7 @@ export function PrayerStrip({ date }: { date: string }) {
     const id = keyId('prayer', date, k)
     if (next) store.save('prayer_logs', { id, log_date: date, prayer_key: k, status: next, deleted_at: null })
     else store.remove('prayer_logs', id)
+    if (next === 'done') celebrate('stars')
   }
   const sunanCfg: typeof DEFAULT_SUNAN = profile.sunan || DEFAULT_SUNAN
   const enabled: string[] = profile.sunan_enabled || DEFAULT_SUNAN.map(x => x.key)

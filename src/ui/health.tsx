@@ -10,6 +10,7 @@ import { Btn, Card, Empty, Field, Modal, fmtDate, keyId, useApp, useRows } from 
 import { ItemForm, OccRow } from './items'
 import { Attachments } from './attachments'
 import { RoutinesScreen } from './routines'
+import { WaterGlass } from './motion'
 
 export function HealthQuick({ date }: { date: string }) {
   const { t, store, go, profile } = useApp()
@@ -20,6 +21,7 @@ export function HealthQuick({ date }: { date: string }) {
   const meds = useRows('medications', m => m.active !== false)
   const doses = useRows('med_doses', d => d.log_date === date)
   return <Card title={t('health_care')} icon="🌿" action={<Btn kind="ghost" onClick={() => go({ domain: 'health' })}>›</Btn>}>
+    <div className="water-card plain"><WaterGlass value={water?.value || 0} goal={goal} onAdd={() => store.save('health_logs', { id: wId, log_date: date, kind: 'water', value: (water?.value || 0) + 1 })} label={t('gl_add_glass')} /></div>
     <div className="row"><span>💧 {t('water')}</span>
       <Btn kind="ghost" onClick={() => store.save('health_logs', { id: wId, log_date: date, kind: 'water', value: Math.max(0, (water?.value || 0) - 1) })}>−</Btn>
       <b>{water?.value || 0}/{goal}</b>

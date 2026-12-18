@@ -2508,6 +2508,16 @@ export const AR: Dict = {
   wt_uv: '🧴 أشعة قوية: لا تنسي واقي الشمس.',
   wt_cold: '🧣 برد شديد: تدفّئي جيداً.',
   gl_prayer_times_of_day: 'مواقيت هذا اليوم',
+  gl_add_glass: 'أضيفي كوب ماء',
+  gl_water_done: 'ما شاء الله، اكتمل ماء اليوم 💧',
+  gl_tap_glass: 'اضغطي على الكوب لإضافة كوب',
+  gl_remove_glass: 'أزيلي كوباً',
+  gl_vehicle: 'وسيلة السفر',
+  gl_v_plane: 'طائرة',
+  gl_v_car: 'سيارة',
+  gl_v_train: 'قطار',
+  gl_v_tram: 'ترام',
+  gl_replay: 'أعيدي المشهد',
   ...wd(['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']),
 }
 
@@ -5000,6 +5010,16 @@ export const FR: Dict = {
   wt_uv: '🧴 UV forts : n’oublie pas la crème solaire.',
   wt_cold: '🧣 Grand froid : couvre-toi bien.',
   gl_prayer_times_of_day: 'Horaires de ce jour',
+  gl_add_glass: 'Ajouter un verre d’eau',
+  gl_water_done: 'Bravo, l’eau du jour est complète 💧',
+  gl_tap_glass: 'Touche le verre pour en ajouter un',
+  gl_remove_glass: 'Retirer un verre',
+  gl_vehicle: 'Moyen de transport',
+  gl_v_plane: 'Avion',
+  gl_v_car: 'Voiture',
+  gl_v_train: 'Train',
+  gl_v_tram: 'Tram',
+  gl_replay: 'Rejouer la scène',
   ...wd(['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']),
 }
 
@@ -8344,6 +8364,16 @@ export const EN: Dict = {
   wt_uv: '🧴 Strong UV: don’t forget sunscreen.',
   wt_cold: '🧣 Very cold: dress warmly.',
   gl_prayer_times_of_day: 'Prayer times for this day',
+  gl_add_glass: 'Add a glass of water',
+  gl_water_done: 'Well done, today’s water is complete 💧',
+  gl_tap_glass: 'Tap the glass to add one',
+  gl_remove_glass: 'Remove a glass',
+  gl_vehicle: 'Way of travel',
+  gl_v_plane: 'Plane',
+  gl_v_car: 'Car',
+  gl_v_train: 'Train',
+  gl_v_tram: 'Tram',
+  gl_replay: 'Replay the scene',
 }
 
 // Audience: the app speaks to women (decision of 2026-12-08). A future men's edition (separate brand, same code)

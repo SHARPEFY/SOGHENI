@@ -1,3 +1,4 @@
+import { celebrate } from './motion'
 import { ANCHORS, resolveAnchor } from '../lib/anchors'
 import { timesForProfile } from '../lib/prayer'
 import { useState } from 'react'
@@ -15,6 +16,7 @@ export async function setStatus(store: any, it: Row, occDate: string, ev: EventK
   const ch = applyStatus(it, occDate, ev, at, extra)
   if (ch.item) await store.save('items', ch.item)
   await store.save('item_events', ch.event)
+  if (ev === 'done') celebrate('small')
 }
 
 /** Add/edit any agenda element. Defaults: date = the day it is opened from (not "today"). */

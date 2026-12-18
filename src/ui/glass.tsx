@@ -11,6 +11,7 @@ import { describeRange, type Riwaya } from '../lib/quran'
 import { ADHKAR } from '../content/adhkar'
 import { toHijri, hijriLabel } from '../lib/hijri'
 import { monthKey } from '../lib/dates'
+import { celebrate, TravelScene, VEHICLES, WaterGlass, type Vehicle } from './motion'
 import { forecast, weatherIcon, weatherTip, type Forecast } from '../lib/weather'
 import type { Occurrence } from '../lib/agenda'
 
@@ -53,6 +54,13 @@ export function GlassToday({ d, occ }: { d: string; occ: Occurrence[] }) {
   const prayed = logs.length
   const habits = occ.filter(o => o.item.kind === 'habit' || o.item.kind === 'routine')
   const habitsDone = habits.filter(o => o.status === 'done').length
+  const allDone = occ.length >= 3 && occ.every(o => o.status === 'done' || o.status === 'cancelled' || o.status === 'excused' || o.status === 'rest')
+  useEffect(() => {
+    if (!allDone || d !== today) return
+    const k = 'sogheni_day_done_' + d
+    if (localStorage.getItem(k)) return
+    localStorage.setItem(k, '1'); setTimeout(() => celebrate('big'), 500)
+  }, [allDone, d, today])
   return <section className="glass-home">
     <div className="gh-head">
       <div>
@@ -83,6 +91,7 @@ export function GlassToday({ d, occ }: { d: string; occ: Occurrence[] }) {
     </button>
 
     <WeatherCard d={d} />
+    <WaterCard d={d} />
 
     <div className="g-grid">
       <WirdTile d={d} />
@@ -93,6 +102,24 @@ export function GlassToday({ d, occ }: { d: string; occ: Occurrence[] }) {
       <GoalsTile />
     </div>
   </section>
+}
+
+function WaterCard({ d }: { d: string }) {
+  const { t, store, profile } = useApp()
+  const id = keyId('health', d, 'water')
+  const row = useRows('health_logs', r => r.id === id, [id])[0]
+  const v = row?.value || 0, goal = profile.water_goal || 8
+  const set = (n: number) => { store.save('health_logs', { id, log_date: d, kind: 'water', value: Math.max(0, n) }); if (n === goal) setTimeout(() => celebrate('small'), 300) }
+  return <div className="glass g-card water-card">
+    <WaterGlass value={v} goal={goal} onAdd={() => set(v + 1)} label={t('gl_add_glass')} />
+    <div className="wc-info">
+      <p className="g-card-t">{t('water')}</p>
+      <p className="wc-num"><b>{v}</b> / {goal}</p>
+      <p className="small muted">{v >= goal ? t('gl_water_done') : t('gl_tap_glass')}</p>
+      <div className="wc-cups" aria-hidden="true">{Array.from({ length: goal }, (_, i) => <i key={i} className={i < v ? 'f' : ''} />)}</div>
+      {v > 0 && <button className="link small" onClick={() => set(v - 1)}>− {t('gl_remove_glass')}</button>}
+    </div>
+  </div>
 }
 
 function Tile({ color, icon, title, sub, pct, onClick }: { color: string; icon: ReactNode; title: string; sub: string; pct?: number | null; onClick: () => void }) {
@@ -167,6 +194,7 @@ function PrayerCircles({ date }: { date: string }) {
     const nx = CYCLE[(CYCLE.indexOf(st(k) || null) + 1) % CYCLE.length]
     const id = keyId('prayer', date, k)
     if (nx) store.save('prayer_logs', { id, log_date: date, prayer_key: k, status: nx, deleted_at: null }); else store.remove('prayer_logs', id)
+    if (nx === 'done') celebrate('stars')
   }
   return <div className="glass g-card">
     <p className="g-card-t">{t('gl_prayers_today')}</p>
@@ -325,6 +353,7 @@ export function ChallengesScreen() {
 
 /* ───────────────────────── «أسفاري» ───────────────────────── */
 
+const VEH_ICON: Record<Vehicle, string> = { plane: '✈️', car: '🚗', train: '🚆', tram: '🚋' }
 const TRIP_TPL: Record<string, string[]> = {
   trip: ['tt_docs', 'tt_tickets', 'tt_stay', 'tt_bag', 'tt_money', 'tt_home', 'tt_dua'],
   omra: ['to_intention', 'to_visa', 'to_tickets', 'to_ihram', 'to_learn', 'to_duas', 'to_health', 'to_family'],
@@ -334,13 +363,17 @@ export function TravelScreen() {
   const { t, store } = useApp()
   const trips = useRows('items', i => i.domain === 'travel' && i.kind === 'project' && !i.deleted_at)
   const [title, setTitle] = useState('')
+  const [veh, setVeh] = useState<Vehicle>('plane')
   const add = async (kind: keyof typeof TRIP_TPL, name: string) => {
     const id = crypto.randomUUID()
-    await store.save('items', { id, kind: 'project', domain: 'travel', title: name, icon: kind === 'trip' ? '✈️' : '🕋', trip_kind: kind })
+    await store.save('items', { id, kind: 'project', domain: 'travel', title: name, icon: kind === 'trip' ? VEH_ICON[veh] : '🕋', trip_kind: kind, vehicle: kind === 'trip' ? veh : 'plane' })
+    celebrate('small')
     for (const k of TRIP_TPL[kind]) await store.save('items', { kind: 'task', domain: 'travel', parent_id: id, title: t(k) })
   }
   return <div className="grid2">
     <Card title={t('gl_m_travel')} icon="✈️">
+      <div className="veh-pick" role="group" aria-label={t('gl_vehicle')}>{VEHICLES.map(v => <button key={v} className={veh === v ? 'on' : ''} aria-pressed={veh === v} onClick={() => setVeh(v)}><span aria-hidden="true">{VEH_ICON[v]}</span><small>{t('gl_v_' + v)}</small></button>)}</div>
+      <TravelScene vehicle={veh} />
       <div className="row"><input value={title} onChange={e => setTitle(e.target.value)} placeholder={t('gl_trip_name')} />
         <Btn kind="primary" onClick={() => { if (title.trim()) { add('trip', title.trim()); setTitle('') } }}>{t('add')}</Btn></div>
       <div className="chips mt">
@@ -357,11 +390,15 @@ function TripCard({ p }: { p: any }) {
   const tasks = useRows('items', i => i.parent_id === p.id && !i.deleted_at, [p.id])
   const [n, setN] = useState('')
   const done = tasks.filter(x => x.status === 'done').length
+  const [play, setPlay] = useState(0)
+  const veh: Vehicle = (VEHICLES as readonly string[]).includes(p.vehicle) ? p.vehicle : 'plane'
   return <Card title={`${p.icon || '✈️'} ${p.title}`} icon="" action={<small className="muted">{done}/{tasks.length}</small>}>
+    <button className="scene-btn" onClick={() => setPlay(x => x + 1)} aria-label={t('gl_replay')}><TravelScene vehicle={veh} playKey={play} /></button>
+    <div className="veh-pick small-pick" role="group" aria-label={t('gl_vehicle')}>{VEHICLES.map(v => <button key={v} className={veh === v ? 'on' : ''} aria-pressed={veh === v} onClick={() => { store.save('items', { id: p.id, vehicle: v, icon: p.trip_kind === 'trip' || !p.trip_kind ? VEH_ICON[v] : p.icon }); setPlay(x => x + 1) }}><span aria-hidden="true">{VEH_ICON[v]}</span></button>)}</div>
     <div className="row"><label className="small">{t('gl_from')}<input type="date" value={p.start_date || ''} onChange={e => store.save('items', { id: p.id, start_date: e.target.value })} /></label>
       <label className="small">{t('gl_to')}<input type="date" value={p.end_date || ''} onChange={e => store.save('items', { id: p.id, end_date: e.target.value })} /></label></div>
     <ul className="simple">{tasks.map(x => <li key={x.id} className={x.status === 'done' ? 'done' : ''}><label className="check">
-      <input type="checkbox" checked={x.status === 'done'} onChange={e => store.save('items', { id: x.id, status: e.target.checked ? 'done' : 'open' })} />{x.title}</label></li>)}</ul>
+      <input type="checkbox" checked={x.status === 'done'} onChange={e => { store.save('items', { id: x.id, status: e.target.checked ? 'done' : 'open' }); if (e.target.checked) celebrate(done + 1 === tasks.length ? 'big' : 'small') }} />{x.title}</label></li>)}</ul>
     <div className="row"><input value={n} onChange={e => setN(e.target.value)} placeholder={t('gl_add_step')} />
       <Btn onClick={() => { if (n.trim()) { store.save('items', { kind: 'task', domain: 'travel', parent_id: p.id, title: n.trim() }); setN('') } }}>＋</Btn></div>
   </Card>

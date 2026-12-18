@@ -1015,3 +1015,71 @@ h1, h2, h3, h4 { font-weight: 700; }
 .wx-week small { font-size: 11px; color: var(--texte-2); } .wx-week i { font-style: normal; font-size: 18px; } .wx-week b { font-size: 13px; }
 .wx.night .wx-big-ic { filter: drop-shadow(0 6px 14px rgba(74,29,63,.35)); }
 :root[data-theme='dark'] .wx-temp { color: var(--text); }
+
+/* ═══════════ motion layer ═══════════ */
+/* living background: the halos drift slowly */
+@keyframes halo-a { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-30px,40px) scale(1.12); } }
+@keyframes halo-b { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(40px,-30px) scale(.92); } }
+.halos i:nth-child(odd) { animation: halo-a 18s ease-in-out infinite; }
+.halos i:nth-child(even) { animation: halo-b 22s ease-in-out infinite; }
+
+/* mirror shine on glass surfaces */
+.glass:not(.bottom), .glass-ui .card { position: relative; isolation: isolate; }
+.glass::after, .glass-ui .card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: linear-gradient(135deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 70%, rgba(255,255,255,.18) 100%); }
+:root[data-theme='dark'] .glass::after, :root[data-theme='dark'] .glass-ui .card::after { opacity: .25; }
+.glass-deep { position: relative; overflow: hidden; isolation: isolate; }
+.glass-deep::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; background: linear-gradient(135deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 42%); }
+.glass-ui .bottom.glass::after { border-radius: 30px; }
+
+/* cards arrive one after another */
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+.glass-home > *, .glass-worship > *, .more-g > *, .glass-ui .main .card { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
+.glass-home > *:nth-child(2), .glass-worship > *:nth-child(2) { animation-delay: .05s; }
+.glass-home > *:nth-child(3), .glass-worship > *:nth-child(3) { animation-delay: .1s; }
+.glass-home > *:nth-child(4), .glass-worship > *:nth-child(4) { animation-delay: .15s; }
+.glass-home > *:nth-child(5), .glass-worship > *:nth-child(5) { animation-delay: .2s; }
+.glass-home > *:nth-child(n+6), .glass-worship > *:nth-child(n+6) { animation-delay: .25s; }
+.g-grid > * { animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
+.g-grid > *:nth-child(2) { animation-delay: .06s; } .g-grid > *:nth-child(3) { animation-delay: .12s; } .g-grid > *:nth-child(4) { animation-delay: .18s; } .g-grid > *:nth-child(n+5) { animation-delay: .24s; }
+
+/* touch feedback */
+.g-tile, .chip-g, .gh-prayer, .pc, .ad-pill, .wg-btn, .glass-ui .btn, .glass-ui .chip, .veh-pick button { transition: transform .25s cubic-bezier(.3,1.6,.5,1), background .25s, color .25s; }
+.g-tile:active, .chip-g:active, .gh-prayer:active, .wg-btn:active, .glass-ui .btn:active, .glass-ui .chip:active, .veh-pick button:active { transform: scale(.96); }
+.pc:active .pc-dot { transform: scale(.88); }
+.pc-dot { transition: background .35s, border-color .35s, transform .35s cubic-bezier(.3,1.6,.5,1); }
+.pc.done .pc-dot { animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.g-bar i { transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.ring-g, .ring-s { transition: background .6s; }
+
+/* tab bar: the active pill springs */
+.glass-ui .bottom button .nb-ic { transition: background .3s, color .3s, transform .4s cubic-bezier(.3,1.7,.5,1); }
+.glass-ui .bottom button.on .nb-ic { transform: translateY(-2px) scale(1.04); }
+
+/* water glass */
+.water-card { display: flex; align-items: center; gap: 12px; }
+.water-card.plain { justify-content: center; padding: 4px 0; }
+.water-glass { background: none; border: 0; padding: 0; cursor: pointer; flex: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.water-glass:active { transform: scale(.97); }
+.wc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wc-info p { margin: 0; }
+.wc-num { font-size: 15px; color: var(--texte-2); } .wc-num b { font-size: 34px; font-weight: 800; color: var(--bordeaux-deep); }
+:root[data-theme='dark'] .wc-num b { color: var(--rose-clair); }
+.wc-cups { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.wc-cups i { width: 10px; height: 14px; border-radius: 2px 2px 4px 4px; border: 1.5px solid var(--mauve-g); display: block; transition: background .4s .3s, border-color .4s .3s; }
+.wc-cups i.f { background: var(--bordeaux); border-color: var(--bordeaux); }
+
+/* travel */
+.travel-scene { display: block; border-radius: 18px; }
+.scene-btn { display: block; width: 100%; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 18px; overflow: hidden; margin-bottom: 8px; }
+.veh-pick { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin-bottom: 8px; }
+.veh-pick button { min-height: 52px; border-radius: 14px; border: 0; background: rgba(244,198,214,.7); color: var(--bordeaux-deep); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font-size: 20px; }
+.veh-pick button small { font-size: 11px; font-weight: 500; }
+.veh-pick button.on { background: var(--bordeaux); color: #fff; transform: translateY(-2px); }
+.veh-pick.small-pick button { min-height: 40px; font-size: 17px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .halos i, .glass-home > *, .glass-worship > *, .more-g > *, .glass-ui .main .card, .g-grid > *, .pc.done .pc-dot { animation: none !important; }
+  .g-tile, .chip-g, .pc-dot, .g-bar i, .glass-ui .bottom button .nb-ic { transition: none !important; }
+}
